@@ -12,7 +12,7 @@ button:disabled{opacity:.5;cursor:not-allowed}.primary{background:linear-gradien
 h1{font-family:Fraunces,serif;font-size:clamp(34px,7vw,56px);line-height:1.02;margin:10px 0}h2{font-family:Fraunces,serif;margin:6px 0 10px}h3{margin:8px 0}
 .hero p{color:#D8CBAE;line-height:1.55;max-width:640px}.heroBtns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .stats{display:flex;gap:8px;flex-wrap:wrap}.stats span{background:#141A24;border:1px solid rgba(232,184,75,.22);padding:6px 10px;border-radius:999px;font-size:13px;color:#E8D9B0}
-.notice{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0;padding:12px 14px;border-radius:14px;background:#16241A;border:1px solid rgba(110,220,140,.4)}
+.notice{position:fixed;left:12px;right:12px;bottom:86px;z-index:60;box-shadow:0 12px 32px rgba(0,0,0,.55);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0;padding:12px 14px;border-radius:14px;background:#16241A;border:1px solid rgba(110,220,140,.4)}
 .notice.err{background:#2A1717;border-color:rgba(255,120,120,.45)}.notice button{margin-left:auto;min-height:36px;padding:6px 10px}
 .tabs{display:flex;gap:8px;margin:18px 0 12px;overflow-x:auto}.tabs button{white-space:nowrap}.tabs button.active,.filters button.active{background:#E8B84B;color:#221A05;font-weight:800;border:none}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filters button{min-height:40px;padding:8px 12px}.filters .refresh{margin-left:auto}

@@ -62,3 +62,10 @@ footer GitHub + X. Then repo public + demo video + Portal Projects pack.
   genlayer.foundation is Bradbury/Clarke (chain 4221), NOT StudioNet —
   StudioNet faucet is built-in Studio 💧 (docs.genlayer.com/developers/
   networks). Build clean; screenshot screenshots/tavern-judge-faucet-mobile.png.
+- BUGFIX open-case no wallet popup (Beny live test): CHAIN_HEX was
+  0xf23f (62015) instead of 0xf22f (61999) — wallet added/switched to
+  wrong chain, SDK tx chainId mismatch, popup never appeared, error
+  notice off-screen. Fixed hex, write() now ensures chain before every
+  tx, step notices (switch/estimate/wallet popup), 20s fee-estimate
+  timeout with fallback preset, notice fixed above bottom nav.
+  Node-verified estimate 1.6s + SDK tx params chainId 0xf22f.

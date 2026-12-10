@@ -4,7 +4,7 @@ import { studionet } from 'genlayer-js/chains'
 
 const CONTRACT = '0xC8eFc9b29438CE4574136447d5366CFd109435a2' as const
 const EXPLORER = 'https://explorer-studio.genlayer.com'
-const CHAIN_HEX = '0xf23f' // 61999
+const CHAIN_HEX = '0xf22f' // 61999 (was 0xf23f=62015 — wrong chain, wallet silently rejected txs)
 const STUDIO_FAUCET = 'https://studio.genlayer.com' // StudioNet faucet is built-in: 💧 button in the Studio account selector (docs.genlayer.com/developers/networks)
 const RPC = 'https://studio.genlayer.com/api'
 
@@ -113,13 +113,34 @@ export default function App() {
     } catch (e: any) { showNotice('err', e?.message || 'Wallet connection failed'); return '' }
   }
 
+  const ensureChain = async (eth: any) => {
+    try { await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_HEX }] }) }
+    catch (e: any) {
+      if (e?.code === 4902) await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN_HEX, chainName: 'GenLayer StudioNet', nativeCurrency: { name: 'GEN', symbol: 'GEN', decimals: 18 }, rpcUrls: ['https://studio.genlayer.com/api'], blockExplorerUrls: [EXPLORER] }] })
+      else throw e
+    }
+  }
+
   const write = async (label: string, functionName: string, args: any[], value = 0n) => {
     const eth = (window as any).ethereum
-    if (!account) { await connect(); if (!(window as any).ethereum) return null }
-    setBusy(label)
+    if (!eth) { showNotice('err', 'No wallet found. Open this page in a wallet browser (MetaMask / Rabby / Bitget).'); return null }
+    let acct = account
+    if (!acct) { acct = await connect(); if (!acct) return null }
+    setBusy(`${label}…`)
     try {
-      const client: any = createClient({ chain: studionet as any, account: account as any, provider: eth })
-      const est = await client.estimateTransactionFeesForWrite({ address: CONTRACT, functionName, args, value })
+      showNotice('ok', `${label}: switching wallet to StudioNet (61999)…`)
+      await ensureChain(eth)
+      const client: any = createClient({ chain: studionet as any, account: acct as any, provider: eth })
+      showNotice('ok', `${label}: estimating fees…`)
+      const est = await Promise.race([
+        client.estimateTransactionFeesForWrite({ address: CONTRACT, functionName, args, value }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('fee-estimate-timeout')), 20000)),
+      ]).catch(async (e: any) => {
+        if (e?.message !== 'fee-estimate-timeout') throw e
+        showNotice('ok', `${label}: fee estimate slow, using fallback preset…`)
+        return client.estimateTransactionFees()
+      })
+      showNotice('ok', `${label}: check your wallet — signature popup should appear now 👛`)
       const hash = await client.writeContract({ address: CONTRACT, functionName, args, value, fees: { distribution: est.distribution, feeValue: est.feeValue } })
       showNotice('ok', `${label} submitted — waiting for validator decision…`, hash)
       await client.waitForTransactionReceipt({ hash, waitUntil: 'decided', retries: 80, interval: 3000 })
