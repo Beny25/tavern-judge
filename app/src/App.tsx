@@ -32,6 +32,8 @@ const timeLeft = (deadline: number) => {
   if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m left`
   return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h left`
 }
+const normCase = (r: any): CaseT => ({ ...r, case_id: Number(r.case_id), created_at: Number(r.created_at), deadline: Number(r.deadline), confidence: Number(r.confidence), stake: String(r.stake) })
+const copyText = async (text: string) => { try { await navigator.clipboard.writeText(text); return true } catch { return false } }
 const statusLabel: Record<string, string> = { OPEN: '⏳ Awaiting opponent', READY: '⚖️ Ready to settle', SETTLED: '🎓 Settled', REFUNDED: '↩️ Refunded' }
 
 export default function App() {
@@ -45,6 +47,8 @@ export default function App() {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string; hash?: string } | null>(null)
   const [balance, setBalance] = useState<bigint | null>(null)
   const [claiming, setClaiming] = useState(false)
+  const [total, setTotal] = useState(0)
+  const [loadingOlder, setLoadingOlder] = useState(false)
   const [filter, setFilter] = useState<'all' | 'mine' | 'open' | 'ready' | 'settled'>('all')
   const noticeTimer = useRef<number | undefined>(undefined)
 
@@ -56,18 +60,45 @@ export default function App() {
   const load = useCallback(async () => {
     try {
       const count: any = await readClient.readContract({ address: CONTRACT, functionName: 'get_case_count', args: [] })
-      const total = Number(count)
-      if (total === 0) { setCases([]); setLoadError(''); return }
-      const offset = Math.max(0, total - 50)
+      const totalCount = Number(count); setTotal(totalCount)
+      if (totalCount === 0) { setCases([]); setLoadError(''); return }
+      const offset = Math.max(0, totalCount - 50)
       const rows: any = await readClient.readContract({ address: CONTRACT, functionName: 'get_cases', args: [BigInt(offset), 50n] })
-      const list = (rows as any[]).map((r) => ({ ...r, case_id: Number(r.case_id), created_at: Number(r.created_at), deadline: Number(r.deadline), confidence: Number(r.confidence), stake: String(r.stake) })) as CaseT[]
-      const rev=list.reverse(); setCases(rev); try{localStorage.setItem('tavern-judge:cases', JSON.stringify(rev))}catch{}; setLoadError('')
+      const fresh = (rows as any[]).map(normCase)
+      setCases((prev) => {
+        const byId = new Map(prev.map((c) => [c.case_id, c]))
+        fresh.forEach((c) => byId.set(c.case_id, c))
+        const merged = [...byId.values()].sort((a, b) => b.case_id - a.case_id)
+        try { localStorage.setItem('tavern-judge:cases', JSON.stringify(merged)) } catch {}
+        return merged
+      }); setLoadError('')
     } catch (e: any) {
       setLoadError('Could not reach StudioNet right now. Showing last known cases — tap Refresh to retry.')
     } finally { setLoading(false) }
   }, [])
 
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t) }, [load])
+  const loadOlder = async () => {
+    const oldest = cases.length ? Math.min(...cases.map((c) => c.case_id)) : 0
+    if (oldest <= 0) return
+    setLoadingOlder(true)
+    try {
+      const offset = Math.max(0, oldest - 50)
+      const rows: any = await readClient.readContract({ address: CONTRACT, functionName: 'get_cases', args: [BigInt(offset), BigInt(oldest - offset)] })
+      const older = (rows as any[]).map(normCase)
+      setCases((prev) => { const byId = new Map(prev.map((c) => [c.case_id, c])); older.forEach((c) => byId.set(c.case_id, c)); return [...byId.values()].sort((a, b) => b.case_id - a.case_id) })
+    } catch { showNotice('err', 'Could not load older cases — try Refresh.') } finally { setLoadingOlder(false) }
+  }
+  const openDetail = useCallback(async (id: number) => {
+    setSelected(id)
+    try { const url = new URL(window.location.href); url.searchParams.set('case', String(id)); window.history.replaceState(null, '', url) } catch {}
+    try {
+      const r: any = await readClient.readContract({ address: CONTRACT, functionName: 'get_case', args: [BigInt(id)] })
+      const fresh = normCase(r)
+      setCases((prev) => { const byId = new Map(prev.map((c) => [c.case_id, c])); byId.set(id, fresh); return [...byId.values()].sort((a, b) => b.case_id - a.case_id) })
+    } catch { /* detail still shows last-known list data */ }
+  }, [])
+  useEffect(() => { const q = new URLSearchParams(window.location.search).get('case'); if (q !== null && /^\d+$/.test(q)) openDetail(Number(q)) }, [openDetail])
   useEffect(() => {
     const eth = (window as any).ethereum
     eth?.request?.({ method: 'eth_accounts' }).then((a: string[]) => a?.[0] && setAccount(a[0])).catch(() => {})
@@ -145,7 +176,7 @@ export default function App() {
       showNotice('ok', `${label} submitted — waiting for validator decision…`, hash)
       await client.waitForTransactionReceipt({ hash, waitUntil: 'decided', retries: 80, interval: 3000 })
       showNotice('ok', `${label} decided on-chain. Payouts finalize shortly after — dispatched is not the same as paid.`, hash)
-      await load(); return hash
+      await load(); refreshBalance(acct); return hash
     } catch (e: any) { showNotice('err', e?.shortMessage || e?.message || `${label} failed`); return null }
     finally { setBusy('') }
   }
@@ -165,7 +196,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand"><img src="/mascot.webp" alt="Masked bandit tavern keeper" /><div><strong>Tavern Judge</strong><span>GenLayer StudioNet · testnet</span></div></div>
-        <button className="walletBtn" onClick={connect}>{account ? short(account) : 'Connect wallet'}</button>
+        <button className="walletBtn" title={account ? 'Copy your address' : undefined} onClick={async () => { if (account) { const ok = await copyText(account); showNotice(ok ? 'ok' : 'err', ok ? `Address copied: ${short(account)}` : 'Copy failed — long-press to copy manually.') } else connect() }}>{account ? `📋 ${short(account)}` : 'Connect wallet'}</button>
       </header>
       <section className="faucetBar" aria-label="Test GEN faucet">
         <div className="faucetInfo">
@@ -211,14 +242,16 @@ export default function App() {
           </div>
           {loading ? <div className="skeleton">Pouring the ale… loading cases from StudioNet</div>
             : visible.length === 0 ? <div className="empty">No cases here yet. Open the first dispute at the tavern 🍻</div>
-            : <div className="grid">{visible.map((c) => <CaseCard key={c.case_id} c={c} account={account} onOpen={() => setSelected(c.case_id)} />)}</div>}
+            : <div className="grid">{visible.map((c) => <CaseCard key={c.case_id} c={c} account={account} onOpen={() => openDetail(c.case_id)} />)}</div>}
+          {filter === 'mine' && !account && <div className="empty">Connect your wallet to see your cases.</div>}
+          {cases.length > 0 && Math.min(...cases.map((c) => c.case_id)) > 0 && <button className="ghost wide" disabled={loadingOlder} onClick={loadOlder}>{loadingOlder ? 'Loading older cases…' : `Load older cases (${cases.length} of ${total || '…'} shown)`}</button>}
         </main>
       )}
 
       {tab === 'open' && <OpenCase account={account} connect={connect} busy={busy} write={write} done={() => setTab('cases')} />}
       {tab === 'how' && <How />}
 
-      {sel && <CaseDetail c={sel} account={account} busy={busy} write={write} close={() => setSelected(null)} connect={connect} />}
+      {sel && <CaseDetail showNotice={showNotice} c={sel} account={account} busy={busy} write={write} close={() => { setSelected(null); try { const url = new URL(window.location.href); url.searchParams.delete('case'); window.history.replaceState(null, '', url) } catch {} }} connect={connect} />}
 
       <p className="disclaimer">⚠️ StudioNet testnet only — GEN here has no real monetary value. The AI verdict is consensus of GenLayer validator LLMs, not a court or legal arbitration. Claims and evidence are public on-chain: never put private data in them. Payout status “dispatched” means the transfer was emitted; it lands after finalization.</p>
       <footer>
@@ -254,6 +287,7 @@ function OpenCase({ account, connect, busy, write, done }: any) {
   const set = (k: string, v: string) => setF({ ...f, [k]: v })
   const submit = async () => {
     if (!/^0x[0-9a-fA-F]{40}$/.test(f.opponent.trim())) { alert('Opponent must be a valid 0x address'); return }
+    if (account && f.opponent.trim().toLowerCase() === account.toLowerCase()) { alert('Opponent must differ from you — you cannot dispute yourself'); return }
     let stake: bigint; try { stake = parseGen(f.stake) } catch (e: any) { alert(e.message); return }
     if (stake < 10n ** 15n || stake > 100n * 10n ** 18n) { alert('Stake must be between 0.001 and 100 GEN'); return }
     const h = await write('Open case', 'open_case', [f.opponent.trim(), f.title, f.claim, f.evidence, BigInt(f.window)], stake)
@@ -277,8 +311,8 @@ function OpenCase({ account, connect, busy, write, done }: any) {
   )
 }
 
-function CaseDetail({ c, account, busy, write, close, connect }: any) {
-  const [claim, setClaim] = useState(''); const [evidence, setEvidence] = useState('')
+function CaseDetail({ c, account, busy, write, close, connect, showNotice }: any) {
+  const [claim, setClaim] = useState(''); const [evidence, setEvidence] = useState(''); const [newEvidence, setNewEvidence] = useState('')
   const me = account?.toLowerCase(); const isA = me === c.party_a.toLowerCase(); const isB = me === c.party_b.toLowerCase()
   const expired = Date.now() / 1000 > c.deadline
   return (
@@ -288,6 +322,11 @@ function CaseDetail({ c, account, busy, write, close, connect }: any) {
         <p className="caseNo">Case #{c.case_id} · {statusLabel[c.status] || c.status} · {timeLeft(c.deadline)}</p>
         <h2>{c.title}</h2>
         <p className="muted">🪙 {fmtGen(c.stake)} GEN staked by each side · pot {fmtGen(BigInt(c.stake) * 2n)} GEN · no fee</p>
+        <div className="heroBtns">
+          <button className="ghost" onClick={async () => showNotice(await copyText(`${window.location.origin}${window.location.pathname}?case=${c.case_id}`) ? 'ok' : 'err', 'Case link copied — send it to your opponent 📨')}>📋 Copy case link</button>
+          <button className="ghost" onClick={async () => showNotice(await copyText(c.party_a) ? 'ok' : 'err', `Party A address copied: ${short(c.party_a)}`)}>📋 A address</button>
+          <button className="ghost" onClick={async () => showNotice(await copyText(c.party_b) ? 'ok' : 'err', `Party B address copied: ${short(c.party_b)}`)}>📋 B address</button>
+        </div>
         <div className="sides">
           <section><h3>Party A {isA && '(you)'}</h3><p className="addr">{short(c.party_a)}</p><b>Claim</b><p>{c.claim_a}</p><b>Evidence</b><p>{c.evidence_a}</p></section>
           <section><h3>Party B {isB && '(you)'}</h3><p className="addr">{short(c.party_b)}</p>{c.claim_b ? <><b>Claim</b><p>{c.claim_b}</p><b>Evidence</b><p>{c.evidence_b}</p></> : <p className="muted">Has not accepted yet.</p>}</section>
@@ -311,6 +350,7 @@ function CaseDetail({ c, account, busy, write, close, connect }: any) {
             <button className="primary wide" disabled={!!busy || !claim || !evidence} onClick={() => write('Accept case', 'accept_case', [BigInt(c.case_id), claim, evidence], BigInt(c.stake))}>{busy || `Stake ${fmtGen(c.stake)} GEN & accept`}</button>
           </div>
         )}
+        {c.status === 'OPEN' && !expired && account && !isB && <p className="muted">⏳ Waiting for Party B ({short(c.party_b)}) to accept — only the named opponent can accept. Send them the case link above 📨</p>}
         {c.status === 'OPEN' && expired && <button className="primary wide" disabled={!!busy} onClick={() => write('Reclaim stake', 'reclaim_timeout', [BigInt(c.case_id)])}>{busy || 'Deadline passed — reclaim stake to Party A'}</button>}
         {c.status === 'READY' && (
           <div className="actionBox"><h3>Both sides have staked</h3>
@@ -320,8 +360,8 @@ function CaseDetail({ c, account, busy, write, close, connect }: any) {
         )}
         {(c.status === 'OPEN' || c.status === 'READY') && (isA || (isB && c.status === 'READY')) && !expired && (
           <div className="actionBox"><h3>Update your evidence</h3>
-            <label>New evidence <span>{evidence.length}/2000</span><textarea rows={3} maxLength={2000} value={evidence} onChange={e => setEvidence(e.target.value)} /></label>
-            <button className="ghost wide" disabled={!!busy || !evidence} onClick={() => write('Update evidence', 'submit_evidence', [BigInt(c.case_id), evidence])}>Submit evidence</button>
+            <label>New evidence <span>{newEvidence.length}/2000</span><textarea rows={3} maxLength={2000} value={newEvidence} onChange={e => setNewEvidence(e.target.value)} /></label>
+            <button className="ghost wide" disabled={!!busy || !newEvidence} onClick={() => write('Update evidence', 'submit_evidence', [BigInt(c.case_id), newEvidence])}>Submit evidence</button>
           </div>
         )}
         <a className="explorerLink" href={`${EXPLORER}/address/${CONTRACT}`} target="_blank" rel="noreferrer">Contract on StudioNet explorer ↗</a>

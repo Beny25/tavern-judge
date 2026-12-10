@@ -69,3 +69,11 @@ footer GitHub + X. Then repo public + demo video + Portal Projects pack.
   tx, step notices (switch/estimate/wallet popup), 20s fee-estimate
   timeout with fallback preset, notice fixed above bottom nav.
   Node-verified estimate 1.6s + SDK tx params chainId 0xf22f.
+- UI↔contract completeness audit (Beny request): all 5 writes wired
+  (open/accept/submit_evidence/reclaim_timeout/settle); views
+  get_case_count+get_cases used, get_case was NOT — detail showed stale
+  list data. Fixed: get_case refresh on detail open, ?case=N deep link +
+  Copy case link / A / B address buttons, load-older pagination beyond
+  latest 50, separate accept vs update-evidence state (was shared),
+  non-B waiting guidance, self-opponent validation, balance refresh
+  after writes, Mine-filter connect hint, wallet button copies address.
