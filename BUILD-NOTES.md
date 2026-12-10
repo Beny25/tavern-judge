@@ -32,3 +32,20 @@
 ## Next (Stage 3, awaiting gate)
 Frontend mobile-first + Vercel + wallet flow (chain 61999 add/switch),
 footer GitHub + X. Then repo public + demo video + Portal Projects pack.
+
+## Stage 3 (10 Dec 2026) — frontend ✅
+- `app/` Vite+React+TS, genlayer-js 2.2.0, Midnight Tavern charcoal/gold,
+  masked bandit mascot, mobile bottom nav. Cases list (filters All/Mine/
+  Awaiting/Ready/Settled, LKG localStorage cache + honest stale note),
+  open case form, case detail sheet (both sides, accept with exact stake,
+  settle permissionless, evidence update, timeout reclaim), verdict card
+  with reasoning + confidence + honest payout-dispatched label, testnet
+  disclaimer, footer GitHub + X (Twitter) + contract explorer.
+- Wallet: injected provider, switch/add chain 61999, fee estimate before
+  write, waitUntil 'decided'. Build clean (tsc+vite; bundle warning only).
+- Live read verified from VM node: case_count 1, case #0 SETTLED A 75%.
+  Headless screenshots seeded with real case #0 (VM browser has no
+  internet; honest error state also verified): screenshots/.
+- Repo public: https://github.com/Beny25/tavern-judge (commit 6434bee).
+  Vercel: Beny imports repo, root directory `app/`, Vite preset, no env vars.
+- Next: Beny Vercel deploy + device wallet test, demo video, Portal pack.
