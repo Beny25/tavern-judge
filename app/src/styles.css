@@ -55,3 +55,14 @@ footer a{font-weight:700;text-decoration:none}
 .faucetBtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.faucetLink{font-weight:700;text-decoration:none;white-space:nowrap}
 
 .badge.public{background:#14303A;color:#8FE3D8}
+.badge.casual{background:#2A2110;color:#F2C95C}
+.tutorial{background:#121722;border:1px solid rgba(232,184,75,.28);border-radius:20px;padding:16px 18px;margin:14px 0}
+.tutorial h2{margin-top:0}
+.steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:10px}
+@media(min-width:760px){.steps{grid-template-columns:1fr 1fr}}
+.steps li{background:#0D1119;border:1px solid rgba(232,184,75,.18);border-radius:14px;padding:12px}
+.steps b{display:block;color:#E8B84B;margin-bottom:4px}.steps span{color:#D8CBAE;line-height:1.5;font-size:14px}
+.modeCards{display:grid;gap:10px;margin-top:12px}
+@media(min-width:760px){.modeCards{grid-template-columns:1fr 1fr 1fr}}
+.modeCards button{text-align:left;padding:14px;border-radius:16px;background:linear-gradient(180deg,#161C28,#11161F)}
+.modeCards b{display:block;font-size:16px;margin-bottom:5px}.modeCards span{color:#B8A888;line-height:1.45;font-size:14px}

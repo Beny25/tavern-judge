@@ -1,0 +1,58 @@
+{
+  "contract": "0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9",
+  "deployHash": "0xc4ac908276ebc7801c1dec9afbb0225b4c060f1fcca8c804864397a0b83fd50c",
+  "casual": {
+    "openTx": "0x722e7f3a4bcd3d85354ca6f87ebe43d7678e0644588b51ce91754a63c2e41c24",
+    "acceptTx": "0xca98172dbd59f0fcfed156f6f9dde5984bb96f7d2138d20e00902369fe5afc8b",
+    "settleTx": "0xc498fb7bb24996fbe727b10f90641b967476d9ec2e438ee63f68228bb205eee2",
+    "finalCase": {
+      "case_id": 0,
+      "claim_a": "Saya sudah membayar kemarin dan ada struk transaksinya.",
+      "claim_b": "Saya belum menerima pembayaran apa pun.",
+      "confidence": 70,
+      "created_at": 1796884890,
+      "deadline": 1796888490,
+      "evidence_a": "Struk menunjukkan pembayaran berhasil ke alamat lawan.",
+      "evidence_b": "Tidak ada dana masuk ke wallet saya, tidak ada bukti lain.",
+      "is_casual": true,
+      "is_public": true,
+      "party_a": "0x9C65369Ad7B74734511B5Ec8474E35a03C7e1c3D",
+      "party_b": "0x25EaA01864C1CF62128Fe2c2e4e70e3C8C5B2a4d",
+      "payout_status": "NO_PAYOUT_CASUAL",
+      "reasoning": "A menyertakan struk yang menunjukkan pembayaran berhasil ke alamat lawan, yang merupakan bukti konkret. B hanya mengandalkan tidak ada dana masuk ke walletnya, yang dapat terjadi karena penundaan atau kesalahan lain, sehingga bukti B kurang kuat dibandingkan struk A.",
+      "stake": "0",
+      "status": "SETTLED",
+      "title": "Latihan: siapa yang benar soal struk?",
+      "verdict": "A"
+    },
+    "contractBalanceAfter": "0"
+  },
+  "staked": {
+    "openTx": "0xb2537b82af01ee9d9f047a6dd65905dc62f1eed0efaf81536a4ebcfd10768e08",
+    "acceptTx": "0x7e53b77b17636737223dd3ad5555c4f74c6ca4d3eb1d4448a53184dbebfe8dfc",
+    "settleTx": "0x0c23a76b0f414e5108320c0862423bee870b37cd255b5a8470be3698c2955899",
+    "finalCase": {
+      "case_id": 1,
+      "claim_a": "I paid 1 GEN for both drinks. Any challenger, stake and prove otherwise.",
+      "claim_b": "I already repaid in cash at the table.",
+      "confidence": 86,
+      "created_at": 1796884926,
+      "deadline": 1796888526,
+      "evidence_a": "Bar tab receipt #43 shows my wallet paid the full round at 21:03.",
+      "evidence_b": "The bartender saw me hand over coins.",
+      "is_casual": false,
+      "is_public": true,
+      "party_a": "0x9C65369Ad7B74734511B5Ec8474E35a03C7e1c3D",
+      "party_b": "0x25EaA01864C1CF62128Fe2c2e4e70e3C8C5B2a4d",
+      "payout_status": "PAYOUT_DISPATCHED",
+      "reasoning": "The receipt supports A paying the full round initially. The bartender's observation supports B's claim of later cash repayment, though the amount is unspecified. These accounts are compatible: A could have paid the tab and B could have reimbursed A afterward.",
+      "stake": "1000000000000000000",
+      "status": "SETTLED",
+      "title": "Public challenge: who paid for the tavern round?",
+      "verdict": "SPLIT"
+    }
+  },
+  "partyA": "0x9C65369Ad7B74734511B5Ec8474E35a03C7e1c3D",
+  "partyB": "0x25EaA01864C1CF62128Fe2c2e4e70e3C8C5B2a4d",
+  "contractFinalBalance": "0"
+}

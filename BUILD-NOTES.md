@@ -98,3 +98,31 @@ footer GitHub + X. Then repo public + demo video + Portal Projects pack.
   accept box for non-A on public cases, share copy-link, honest copy
   (evidence public before B stakes), CONTRACT -> v2, cache key v2.
   Old v1 contract = archive/proof (2 settled cases).
+
+## Casual mode v3 + tutorial + music (10 Dec 2026) ✅
+- Beny approved: three modes (Casual free practice / Public challenge /
+  Direct challenge), in-app tutorial, multilingual claims, synthesized
+  spooky-tavern background music. Commit directly per Beny.
+- Contract v3: `open_casual_case` separate no-stake path (`is_casual`,
+  stake 0, `NO_PAYOUT_CASUAL`, casual expiry `EXPIRED`, 5-min per-wallet
+  cooldown anti-spam, same text caps); staked escrow/settle/payout
+  unchanged (shared `_open`); judge prompt asks reasoning in the claims'
+  language. Tests extended (casual open/accept/settle zero payments,
+  stake-on-casual rejection, cooldown, named casual, expiry) — ALL PASS.
+- v2 checked pre-cutover: 1 case, SETTLED, no locked stake.
+- Deployed StudioNet: **0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9**
+  deploy tx 0xc4ac908276ebc7801c1dec9afbb0225b4c060f1fcca8c804864397a0b83fd50c
+- Smoke (scripts/smoke-v3-casual.mjs, smoke-v3-result.json): casual
+  public case #0 in Indonesian, zero stake, verdict **A, 70%**,
+  Indonesian reasoning, contract balance stayed 0; staked public case
+  #1 regression, 1 GEN each, verdict **SPLIT, 86%**, refunds landed
+  (contract back to 0).
+- Frontend: mode picker (Casual/Public/Direct), tutorial section with
+  4 steps + mode cards, multilingual hint in form + How, casual badges/
+  copy everywhere, WebAudio tavern music toggle (midi-style plucked
+  D-minor loop + bass drone, gain 0.045, starts only on tap, mute
+  toggle), CONTRACT -> v3, cache key v3. Build clean; mobile screenshot
+  screenshots/tavern-judge-casual-tutorial-mobile.png (local RPC error
+  banner only — VM headless has no internet).
+- README rewritten fully (modes table, multilingual, music, faucet,
+  proof); SUBMISSION-PACKS updated to v3 + casual/tutorial/music.

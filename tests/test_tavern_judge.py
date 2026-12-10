@@ -66,7 +66,7 @@ import tavern_judge as tj
 
 A = Address("0x" + "a" * 40); B = Address("0x" + "b" * 40)
 def fresh():
-    c = tj.TavernJudge(); c.cases = {}; c.case_count = u256(0); payments.clear()
+    c = tj.TavernJudge(); c.cases = {}; c.case_count = u256(0); c.last_casual_at = {}; payments.clear()
     return c
 def as_sender(addr, value=0):
     gl.message.sender_address = addr; gl.message.value = u256(value)
@@ -170,5 +170,45 @@ assert c.get_case(cid)["status"] == "REFUNDED" and payments == [(A.as_hex, 10**1
 c = fresh(); as_sender(A, 10**18)
 cid = c.open_case(B.as_hex, "t", "c", "e", u256(3600))
 assert c.get_case(cid)["is_public"] is False
+
+# ---- casual mode (no stake, no escrow, no payout) ----
+c = fresh(); as_sender(A, 0)
+cid = c.open_casual_case(ZERO, "Latihan: siapa benar?", "Saya sudah bayar, ada struk", "struk pembayaran", u256(3600))
+v = c.get_case(cid)
+assert v["status"] == "OPEN" and v["is_casual"] is True and v["is_public"] is True and v["stake"] == "0"
+# cooldown: second casual open by same wallet reverts
+as_sender(A, 0)
+try: c.open_casual_case(B.as_hex, "t", "c", "e", u256(3600)); assert False, "casual cooldown"
+except Exception: pass
+# A cannot accept own casual; staking on casual accept reverts, B not seated
+try: c.accept_case(cid, "me", "me"); assert False, "A accepted own casual"
+except Exception: pass
+as_sender(C, 10**18)
+try: c.accept_case(cid, "cb", "eb"); assert False, "stake on casual accept"
+except Exception: pass
+assert c.get_case(cid)["party_b"] == ZERO
+# accept with zero value seats B; settle verdict, zero payments
+as_sender(C, 0); c.accept_case(cid, "Belum terima", "tidak ada dana masuk")
+assert c.get_case(cid)["status"] == "READY"
+_Nondet.verdict = {"winner": "A", "confidence": 87, "reasoning": "struk mengalahkan bantahan"}
+as_sender(D, 0); c.settle(cid)
+v = c.get_case(cid)
+assert v["status"] == "SETTLED" and v["verdict"] == "A" and v["payout_status"] == "NO_PAYOUT_CASUAL"
+assert payments == [], payments
+# named casual + expiry (no refund path)
+c = fresh(); as_sender(A, 0)
+cid = c.open_casual_case(B.as_hex, "t", "c", "e", u256(3600))
+assert c.get_case(cid)["is_casual"] is True and c.get_case(cid)["is_public"] is False
+as_sender(D, 0)
+try: c.accept_case(cid, "c", "e"); assert False, "wrong casual acceptor"
+except Exception: pass
+case = c.cases[cid]; case.deadline = u256(1); c.cases[cid] = case
+as_sender(A, 0); c.reclaim_timeout(cid)
+v = c.get_case(cid)
+assert v["status"] == "EXPIRED" and v["payout_status"] == "NO_PAYOUT_CASUAL" and payments == []
+# staked cases report is_casual false
+c = fresh(); as_sender(A, 10**18)
+cid = c.open_case(B.as_hex, "t", "c", "e", u256(3600))
+assert c.get_case(cid)["is_casual"] is False
 
 print("ALL TESTS PASS")
