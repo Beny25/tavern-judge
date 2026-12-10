@@ -1,8 +1,19 @@
-# Tavern Judge 🏴‍☠️⚖️
+# Tavern Judge ⚖️🍻
 
-**Settle it at the tavern.** A two-sided dispute escrow settled by a GenLayer
-AI judge — built for the GenLayer Portal Builder track. Masked-bandit
-Robin Hood rules: fair for ordinary people, and the tavern takes nothing.
+**Two sides. Equal stakes. One AI judge.**
+
+Settle your dispute at the tavern.
+
+Tavern Judge is a decentralized dispute game built on GenLayer. Both sides tell their story, stake the same amount of GEN, and let GenLayer validators independently evaluate the evidence and reach a verdict: A, B, or SPLIT.
+
+No platform fees. No admin withdrawal. Just a tavern where both sides get heard.
+
+Try it: https://tavern-judge.vercel.app
+
+StudioNet testnet only. Test GEN has no real monetary value.
+
+Built for the GenLayer Portal Builder track. Masked-bandit Robin Hood
+rules: fair for ordinary people, and the tavern takes nothing.
 
 - **Live demo:** https://tavern-judge.vercel.app
 - **Contract v3 (StudioNet, chain 61999):**
@@ -25,8 +36,12 @@ touches escrow, so it cannot disturb the staked rules. It is rate-limited
 
 ## How it works
 
-1. **Tutorial first** — the app opens with a 4-step guide (connect + faucet →
-   pick a mode → tell your story → judge decides) and tappable mode cards.
+1. **Tutorial first** — a compact 5-step tour carousel (welcome → connect +
+   faucet → pick a mode → tell your story in any language → judge decides)
+   with a "Don't show again" checkbox; unchecked, it shows on every open,
+   and it can always be replayed from the tour bar or the How section.
+   Connect works on desktop (injected wallet) and in mobile browsers via
+   WalletConnect.
 2. **Open** — Party A writes a claim + evidence and picks a mode. Staked
    modes lock GEN in the contract; casual locks nothing.
 3. **Accept** — Party B (named opponent, or first wallet to take a public
