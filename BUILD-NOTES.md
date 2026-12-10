@@ -77,3 +77,24 @@ footer GitHub + X. Then repo public + demo video + Portal Projects pack.
   latest 50, separate accept vs update-evidence state (was shared),
   non-B waiting guidance, self-opponent validation, balance refresh
   after writes, Mine-filter connect hint, wallet button copies address.
+
+## Public Challenge v2 (10 Dec 2026) ✅
+- Beny approved after READ-ONLY audit (PUBLIC-CHALLENGE-AUDIT.md): A opens
+  without opponent address; first non-A wallet to accept becomes B;
+  escrow/settle/timeout/payout unchanged.
+- Contract v2: zero-address opponent sentinel + `is_public` field;
+  accept seats first caller as B; opener self-accept reverts; named path
+  unchanged. Tests extended (public open/seat/self-accept/second-accept/
+  evidence/reclaim/settle) — ALL TESTS PASS.
+- Old contract checked pre-cutover: 2 cases, both SETTLED, no locked stake.
+- Deployed StudioNet: **0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486**
+  deploy tx 0x95f01c0cc97f783aaadb9a44fb5474fea3ff5c92e5722decf0f635c1a74a02c3
+- Smoke (scripts/smoke-v2-public.mjs, smoke-v2-result.json): public open
+  1 GEN (tx 0xced119bb…), self-accept execution failed, ephemeral B
+  accepted/seated (tx 0x53093a82…), race second-accept by C reverted with
+  C balance delta 0 (GEN NOT escrowed), settle by C (tx 0x148be146…)
+  verdict **A, confidence 82**, payout landed (contract 0, A +2 GEN).
+- Frontend: Named/Public toggle, 🌐 badge + "Waiting for a challenger",
+  accept box for non-A on public cases, share copy-link, honest copy
+  (evidence public before B stakes), CONTRACT -> v2, cache key v2.
+  Old v1 contract = archive/proof (2 settled cases).

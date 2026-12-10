@@ -8,8 +8,8 @@ Common facts (verified):
 - Live app: https://tavern-judge.vercel.app
 - Repo: https://github.com/Beny25/tavern-judge
 - Contract (StudioNet, chain 61999):
-  `0xC8eFc9b29438CE4574136447d5366CFd109435a2`
-  https://explorer-studio.genlayer.com/address/0xC8eFc9b29438CE4574136447d5366CFd109435a2
+  `0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486`
+  https://explorer-studio.genlayer.com/address/0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486
 - Deploy tx: `0x25d3a4be99ae4f85977137d96c1c4fdd0e9ddd041c806119af27e04b34479d9c`
 - Real settled case #0: 1 GEN each side, verdict **A, 75% confidence**,
   reasoning stored on-chain; payout landed after finalization.
@@ -38,29 +38,37 @@ GenLayer StudioNet, built around a masked-bandit Robin Hood identity:
 fair rules for ordinary people, and the tavern takes nothing.
 
 How it works:
-1. Party A opens a case — stakes GEN, names Party B, writes a claim and
-   evidence (public on-chain, length-capped).
-2. Party B accepts by staking exactly the same amount (symmetry enforced
-   on-chain, so there is no rich-side advantage) and answers with a
-   counter-claim and evidence. If B never accepts before the deadline,
-   A reclaims the stake.
+1. Party A opens a case — stakes GEN, writes a claim and evidence
+   (public on-chain, length-capped), and either names Party B or opens
+   a public challenge with no address needed.
+2. Party B (named opponent, or first wallet to take the public
+   challenge) accepts by staking exactly the same amount (symmetry
+   enforced on-chain, so there is no rich-side advantage) and answers
+   with a counter-claim and evidence. If nobody accepts before the
+   deadline, A reclaims the stake.
 3. Anyone can call settle(). GenLayer validators each run the judge
    prompt independently; consensus compares only the verdict enum —
    A, B, or SPLIT — never the reasoning text byte-for-byte.
 4. The winner receives both stakes; SPLIT refunds each side. There is
    no platform fee and no admin/owner withdrawal path at all.
 
-Anti-abuse and honesty by design: named opponent, stake bounds
+Anti-abuse and honesty by design: named opponent or public challenge
+(opener cannot accept own challenge; first accept wins, later accepts
+revert without escrowing GEN), stake bounds
 (0.001–100 GEN), response window (1 hour–7 days), text caps, evidence
 wrapped as untrusted tagged data in the judge prompt
 (prompt-injection resistant), state flips before any transfer is
 emitted, and the UI labels "payout dispatched" honestly — the transfer
 lands after finalization, which we verified in our live smoke dispute.
 
-Proof it works: case #0 on StudioNet settled end-to-end — 1 GEN staked
-by each side, verdict A at 75% confidence ("a concrete receipt
-confirming they paid the full round" beat an unverified anecdote),
-reasoning stored on-chain, payout landed after finalization.
+Proof it works: public-challenge case #0 on the v2 contract settled
+end-to-end — A opened with no opponent address, a second wallet
+accepted and was seated as B, 1 GEN staked by each side, verdict A
+at 82% confidence, reasoning stored on-chain, payout landed after
+finalization. A third wallet's late accept reverted with zero GEN
+escrowed (balance unchanged). The v1 contract
+(0xC8eFc9b29438CE4574136447d5366CFd109435a2) keeps its 2 settled
+cases as archive/proof.
 
 Frontend: Vite + React + TypeScript + genlayer-js, mobile-first
 Midnight Tavern charcoal/gold design, case list with filters,
@@ -74,7 +82,7 @@ court or legal arbitration. Claims and evidence are public on-chain.
 **Links (form-ready):**
 - Live demo: https://tavern-judge.vercel.app
 - GitHub: https://github.com/Beny25/tavern-judge
-- Contract: https://explorer-studio.genlayer.com/address/0xC8eFc9b29438CE4574136447d5366CFd109435a2
+- Contract: https://explorer-studio.genlayer.com/address/0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486
 - Demo video: [fill YouTube/X link after upload]
 
 **Tech stack line:** GenLayer Intelligent Contract (Python), genlayer-js,
@@ -94,7 +102,8 @@ Intelligent Contract primitive
 
 **Short description (form-ready):**
 A standalone Intelligent Contract that escrows equal stakes from two
-named parties, collects both claims and evidence, and settles by AI
+parties (named opponent or open public challenge), collects both
+claims and evidence, and settles by AI
 judge consensus (A / B / SPLIT) with no fee and no admin. Drop it into
 any app that needs fair two-sided dispute resolution.
 
@@ -105,7 +114,9 @@ submitted on its own merits, independent of any particular frontend
 
 The pattern it teaches:
 - Symmetric escrow: `open_case` (payable) stakes GEN and names the
-  opponent; `accept_case` (payable) requires exactly the same stake —
+  opponent — or passes the zero address for a public challenge, where
+  the first non-opener wallet to `accept_case` is seated as Party B;
+  `accept_case` (payable) requires exactly the same stake —
   fairness is enforced by the contract, not by trust.
 - Structured argument: each side stores a claim (≤1,000 chars) and
   evidence (≤2,000 chars); `submit_evidence` allows updates before
@@ -125,14 +136,17 @@ The pattern it teaches:
   There is no owner, no admin, and no withdrawal path — the deployer
   cannot touch escrow.
 - Honest payout semantics: status records PAYOUT_DISPATCHED at emit
-  time; funds land on finalization. Verified live: case #0 settled
-  A at 75% confidence and the 2 GEN payout landed ~90 seconds later.
+  time; funds land on finalization. Verified live: public-challenge
+  case #0 settled A at 82% confidence and the 2 GEN payout landed
+  after finalization.
 
 Bounds: stake 0.001–100 GEN, response window 1 hour–7 days, title
 ≤120 chars. Logic tests (mock judge) cover settle A, SPLIT refunds,
 unequal-stake rejection, self-opponent rejection, wrong acceptor,
 early/late reclaim, double-settle rejection, verdict normalization,
-and tag neutralization.
+tag neutralization, and public challenge (zero-opponent open, first
+accept seats B, opener self-accept rejection, second-accept
+rejection, public reclaim).
 
 Reuse ideas: marketplace order disputes, freelance milestone escrow,
 betting/prediction settlement between two parties, DAO member
@@ -148,11 +162,13 @@ proven impossible.
 
 ```python
 # Deployed on StudioNet (chain 61999):
-# 0xC8eFc9b29438CE4574136447d5366CFd109435a2
+# 0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486
 #
-# 1) Party A opens a case (payable — msg.value is the stake):
+# 1) Party A opens a case (payable — msg.value is the stake).
+#    opponent = an address for a named dispute, or the zero address
+#    for a public challenge (first non-A wallet to accept becomes B):
 open_case(
-    opponent="0x59A04ce0B169A8fAF773E304cD95fAd742790E0f",
+    opponent="0x0000000000000000000000000000000000000000",
     title="Who paid for the tavern round?",
     claim="I paid 1 GEN for both drinks and B promised to repay half.",
     evidence="Bar tab receipt #42 shows my wallet paid at 21:03.",
@@ -167,7 +183,7 @@ accept_case(case_id=0,
 
 # 3) Anyone settles; validators judge independently:
 settle(case_id=0)
-# -> verdict "A", confidence 75, reasoning stored on-chain,
+# -> verdict "A", confidence 82, reasoning stored on-chain,
 #    both stakes emitted to A (lands on finalization)
 
 # Views: get_case(case_id), get_case_count(), get_cases(offset, limit)
@@ -177,7 +193,7 @@ settle(case_id=0)
 **Links (form-ready):**
 - Contract source: https://github.com/Beny25/tavern-judge/blob/main/contracts/tavern_judge.py
 - Tests: https://github.com/Beny25/tavern-judge/blob/main/tests/test_tavern_judge.py
-- Deployed contract: https://explorer-studio.genlayer.com/address/0xC8eFc9b29438CE4574136447d5366CFd109435a2
+- Deployed contract: https://explorer-studio.genlayer.com/address/0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486
 - Example consumer app: https://tavern-judge.vercel.app
 
 ---

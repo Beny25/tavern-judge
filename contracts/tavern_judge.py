@@ -2,8 +2,10 @@
 """
 Tavern Judge — symmetric two-sided dispute escrow settled by an AI judge.
 
-Party A opens a case naming Party B and stakes GEN. Party B accepts by
-staking exactly the same amount with a counter-claim. Anyone may then call
+Party A opens a case and stakes GEN, either naming Party B or as a public
+challenge (zero-address opponent): the first wallet other than A to accept
+becomes Party B. Party B accepts by staking exactly the same amount with a
+counter-claim. Anyone may then call
 settle(): GenLayer validators each run the judge prompt independently and
 reach consensus on the winner enum only (A / B / SPLIT). Winner receives
 both stakes; SPLIT refunds each stake. No platform fee. No admin role —
@@ -32,6 +34,7 @@ STATUS_OPEN = "OPEN"          # waiting for B to accept
 STATUS_READY = "READY"        # both staked, settle callable
 STATUS_SETTLED = "SETTLED"    # verdict reached, payout dispatched
 STATUS_REFUNDED = "REFUNDED"  # B never accepted, A reclaimed
+ZERO_ADDRESS = "0x0000000000000000000000000000000000000000"
 
 
 @gl.evm.contract_interface
@@ -62,6 +65,7 @@ class Case:
     confidence: u256
     reasoning: str
     payout_status: str
+    is_public: bool
 
 
 def _now() -> int:
@@ -142,6 +146,7 @@ class TavernJudge(gl.Contract):
             "confidence": int(c.confidence),
             "reasoning": c.reasoning,
             "payout_status": c.payout_status,
+            "is_public": bool(c.is_public),
         }
 
     # ---------- write ----------
@@ -163,7 +168,8 @@ class TavernJudge(gl.Contract):
         if window < MIN_WINDOW or window > MAX_WINDOW:
             raise Exception("window must be between 1 hour and 7 days")
         party_b = Address(opponent)
-        if party_b == gl.message.sender_address:
+        is_public = party_b.as_hex.lower() == ZERO_ADDRESS
+        if not is_public and party_b == gl.message.sender_address:
             raise Exception("opponent must differ from opener")
         now = _now()
         case_id = self.case_count
@@ -184,6 +190,7 @@ class TavernJudge(gl.Contract):
             confidence=u256(0),
             reasoning="",
             payout_status="",
+            is_public=is_public,
         )
         self.case_count = u256(int(self.case_count) + 1)
         return case_id
@@ -193,12 +200,18 @@ class TavernJudge(gl.Contract):
         c = self._get(case_id)
         if c.status != STATUS_OPEN:
             raise Exception("case is not open for acceptance")
-        if gl.message.sender_address != c.party_b:
+        if c.party_b.as_hex.lower() == ZERO_ADDRESS:
+            # Public challenge: first caller other than A is seated as B.
+            if gl.message.sender_address == c.party_a:
+                raise Exception("opener cannot accept own challenge")
+        elif gl.message.sender_address != c.party_b:
             raise Exception("only the named opponent can accept")
         if _now() > int(c.deadline):
             raise Exception("acceptance deadline passed")
         if gl.message.value != c.stake:
             raise Exception("stake must match exactly (symmetric stakes)")
+        if c.party_b.as_hex.lower() == ZERO_ADDRESS:
+            c.party_b = gl.message.sender_address
         c.claim_b = _clean(claim, CLAIM_CAP, "claim")
         c.evidence_b = _clean(evidence, EVIDENCE_CAP, "evidence")
         c.status = STATUS_READY

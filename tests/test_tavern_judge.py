@@ -120,4 +120,55 @@ case = c.cases[cid]; case.deadline = u256(1); c.cases[cid] = case
 as_sender(A); c.reclaim_timeout(cid)
 assert c.get_case(cid)["status"] == "REFUNDED" and payments == [(A.as_hex, 10**18)]
 
+# ---- public challenge ----
+ZERO = "0x" + "0" * 40
+C = Address("0x" + "c" * 40); D = Address("0x" + "d" * 40)
+c = fresh(); as_sender(A, 10**18)
+cid = c.open_case(ZERO, "Open challenge", "anyone?", "proof", u256(3600))
+v = c.get_case(cid)
+assert v["status"] == "OPEN" and v["party_b"] == ZERO and v["is_public"] is True
+# A cannot accept own public challenge
+as_sender(A, 10**18)
+try: c.accept_case(cid, "me", "me"); assert False, "A accepted own challenge"
+except Exception: pass
+# unequal stake from stranger reverts, B not seated
+as_sender(C, 10**17)
+try: c.accept_case(cid, "cb", "eb"); assert False, "unequal public stake"
+except Exception: pass
+assert c.get_case(cid)["party_b"] == ZERO
+# stranger evidence before seating reverts; A evidence update works
+as_sender(C)
+try: c.submit_evidence(cid, "sneak"); assert False, "stranger evidence"
+except Exception: pass
+as_sender(A); c.submit_evidence(cid, "more proof")
+assert c.get_case(cid)["evidence_a"] == "more proof"
+# first stranger accepts -> seated as B
+as_sender(C, 10**18); c.accept_case(cid, "challenge accepted", "counter proof")
+v = c.get_case(cid)
+assert v["status"] == "READY" and v["party_b"] == C.as_hex and v["is_public"] is True
+# second accept reverts, first B unchanged
+as_sender(D, 10**18)
+try: c.accept_case(cid, "too late", "x"); assert False, "second accept"
+except Exception: pass
+assert c.get_case(cid)["party_b"] == C.as_hex
+# seated B evidence update works
+as_sender(C); c.submit_evidence(cid, "final proof")
+assert c.get_case(cid)["evidence_b"] == "final proof"
+# settle public case: B wins pot
+_Nondet.verdict = {"winner": "B", "confidence": 60, "reasoning": "challenger proved it"}
+as_sender(D); c.settle(cid)
+assert c.get_case(cid)["verdict"] == "B" and payments == [(C.as_hex, 2 * 10**18)], payments
+
+# public no-accept -> reclaim after deadline; named is_public false
+c = fresh(); as_sender(A, 10**18)
+cid = c.open_case(ZERO, "t", "c", "e", u256(3600))
+try: c.reclaim_timeout(cid); assert False, "early public reclaim"
+except Exception: pass
+case = c.cases[cid]; case.deadline = u256(1); c.cases[cid] = case
+as_sender(A); c.reclaim_timeout(cid)
+assert c.get_case(cid)["status"] == "REFUNDED" and payments == [(A.as_hex, 10**18)]
+c = fresh(); as_sender(A, 10**18)
+cid = c.open_case(B.as_hex, "t", "c", "e", u256(3600))
+assert c.get_case(cid)["is_public"] is False
+
 print("ALL TESTS PASS")

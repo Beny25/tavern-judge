@@ -1,0 +1,39 @@
+{
+  "contract": "0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486",
+  "deployHash": "0x95f01c0cc97f783aaadb9a44fb5474fea3ff5c92e5722decf0f635c1a74a02c3",
+  "openTx": "0xced119bb6d3598c4c77979dc63c18298383bb554a0d03b9b6fb8e451b9f48d18",
+  "acceptTx": "0x53093a82f2e9626cafbb18228138d1ca74bbb6e38c143f9433ae9246b996c29c",
+  "settleTx": "0x148be1467d06c29516b5da3b884056a8164507b4508fee664ee2450d24b2a152",
+  "partyA": "0x9C65369Ad7B74734511B5Ec8474E35a03C7e1c3D",
+  "partyB": "0x969Bc5C21C28C32bfb35cD6935aF625E6a66Ceb5",
+  "latecomerC": "0x7E16e36Eb89364c25a5E04515A5c56928138913e",
+  "selfAccept": "error: Missing or invalid parameters.\nDouble check you have provided the correct parameters.\n\nDetails: execution failed\nVersion: viem@2.58.10",
+  "race": "error: Missing or invalid parameters.\nDouble check you have provided the correct parameters.\n\nDetails: execution failed\nVersion: viem@2.58.10",
+  "raceBalanceBefore": "10000000000000000000",
+  "raceBalanceAfter": "10000000000000000000",
+  "raceEscrowed": false,
+  "finalCase": {
+    "case_id": 0,
+    "claim_a": "I paid 1 GEN for both drinks. Any challenger who says otherwise, stake and prove it.",
+    "claim_b": "I already repaid in cash at the table.",
+    "confidence": 82,
+    "created_at": 1796884345,
+    "deadline": 1796887945,
+    "evidence_a": "Bar tab receipt #43 shows my wallet paid the full round at 21:03.",
+    "evidence_b": "No receipt, but the bartender saw me hand over coins.",
+    "is_public": true,
+    "party_a": "0x9C65369Ad7B74734511B5Ec8474E35a03C7e1c3D",
+    "party_b": "0x969Bc5C21C28C32bfb35cD6935aF625E6a66Ceb5",
+    "payout_status": "PAYOUT_DISPATCHED",
+    "reasoning": "A cites a specific receipt showing their wallet paid the full round. B alleges cash repayment and a bartender witness, but provides no receipt or statement from that witness. A's payment is better supported, though the receipt alone does not rule out later repayment.",
+    "stake": "1000000000000000000",
+    "status": "SETTLED",
+    "title": "Public challenge: who paid for the tavern round?",
+    "verdict": "A"
+  },
+  "balances": {
+    "aBeforePayoutPoll": "29999114447999990830",
+    "bBeforePayoutPoll": "8999622585599989648",
+    "contractFinal": "0"
+  }
+}
