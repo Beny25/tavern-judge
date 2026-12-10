@@ -8,6 +8,10 @@ const EXPLORER = 'https://explorer-studio.genlayer.com'
 const CHAIN_HEX = '0xf22f' // 61999 (was 0xf23f=62015 — wrong chain, wallet silently rejected txs)
 const STUDIO_FAUCET = 'https://studio.genlayer.com' // StudioNet faucet is built-in: 💧 button in the Studio account selector (docs.genlayer.com/developers/networks)
 const RPC = 'https://studio.genlayer.com/api'
+// Reown (WalletConnect) project ID — same public frontend identifier as
+// Bandit Tavern Launchpad / GM Ritual. Public by design, ships in bundle.
+// NOTE: cloud.reown.com allowed domains should include tavern-judge.vercel.app.
+const WC_PROJECT_ID = '5194488ab401df6dd9c95f1e360d29b4'
 
 type CaseT = {
   case_id: number; party_a: string; party_b: string; title: string
@@ -56,6 +60,8 @@ export default function App() {
   const [openMode, setOpenMode] = useState<'casual' | 'public' | 'named'>('casual')
   const [musicOn, setMusicOn] = useState(false)
   const musicRef = useRef<{ ctx: AudioContext; timer: number; gain: GainNode } | null>(null)
+  const providerRef = useRef<any>(null) // injected (desktop) or WalletConnect (mobile browser)
+  const wcRef = useRef<any>(null)
   const noticeTimer = useRef<number | undefined>(undefined)
 
   const showNotice = (kind: 'ok' | 'err', text: string, hash?: string) => {
@@ -136,11 +142,50 @@ export default function App() {
     } catch { /* detail still shows last-known list data */ }
   }, [])
   useEffect(() => { const q = new URLSearchParams(window.location.search).get('case'); if (q !== null && /^\d+$/.test(q)) openDetail(Number(q)) }, [openDetail])
+  // WalletConnect provider (mobile Chrome has no injected wallet).
+  // Lazy dynamic import so desktop injected flow stays light.
+  const initWalletConnect = async (): Promise<any> => {
+    if (wcRef.current) return wcRef.current
+    const { EthereumProvider } = await import('@walletconnect/ethereum-provider')
+    const wc: any = await EthereumProvider.init({
+      projectId: WC_PROJECT_ID,
+      chains: [61999],
+      optionalChains: [61999],
+      rpcMap: { 61999: RPC },
+      showQrModal: true,
+      qrModalOptions: { themeMode: 'dark' },
+      optionalMethods: ['wallet_addEthereumChain', 'wallet_switchEthereumChain', 'eth_sendTransaction', 'personal_sign'],
+      metadata: {
+        name: 'Tavern Judge',
+        description: 'Settle it at the tavern — GenLayer StudioNet testnet. Testnet GEN only, no real monetary value.',
+        url: 'https://tavern-judge.vercel.app',
+        icons: ['https://tavern-judge.vercel.app/og-image.jpg'],
+      },
+    })
+    wc.on?.('accountsChanged', (a: string[]) => setAccount(a?.[0] || ''))
+    wc.on?.('disconnect', () => { if (providerRef.current === wc) { providerRef.current = null; setAccount('') } })
+    wcRef.current = wc
+    return wc
+  }
+
   useEffect(() => {
     const eth = (window as any).ethereum
-    eth?.request?.({ method: 'eth_accounts' }).then((a: string[]) => a?.[0] && setAccount(a[0])).catch(() => {})
-    const onAcc = (a: string[]) => setAccount(a?.[0] || '')
-    eth?.on?.('accountsChanged', onAcc); return () => eth?.removeListener?.('accountsChanged', onAcc)
+    if (eth) {
+      providerRef.current = eth
+      eth.request?.({ method: 'eth_accounts' }).then((a: string[]) => a?.[0] && setAccount(a[0])).catch(() => {})
+      const onAcc = (a: string[]) => setAccount(a?.[0] || '')
+      eth.on?.('accountsChanged', onAcc); return () => eth.removeListener?.('accountsChanged', onAcc)
+    }
+    // No injected wallet (e.g. mobile Chrome): restore a previous
+    // WalletConnect session if one exists, without popping the modal.
+    let cancelled = false
+    initWalletConnect().then(async (wc) => {
+      if (cancelled || !wc.session) return
+      const accounts: string[] = wc.accounts || []
+      if (accounts[0]) { providerRef.current = wc; setAccount(accounts[0]) }
+    }).catch(() => { /* connect tap will retry and surface the error */ })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const refreshBalance = useCallback(async (addr = account) => {
@@ -167,33 +212,44 @@ export default function App() {
     finally { setClaiming(false) }
   }
 
+  const ensureChain = async (eth: any) => {
+    try { await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_HEX }] }) }
+    catch (e: any) {
+      // 4902 = chain unknown (injected). WalletConnect wallets surface
+      // different codes/messages, so fall through to add-chain on any
+      // switch failure, then switch again; only give up if add fails too.
+      try {
+        await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN_HEX, chainName: 'GenLayer StudioNet', nativeCurrency: { name: 'GEN', symbol: 'GEN', decimals: 18 }, rpcUrls: [RPC], blockExplorerUrls: [EXPLORER] }] })
+        await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_HEX }] }).catch(() => {})
+      } catch { throw e }
+    }
+  }
+
   const connect = async (): Promise<string> => {
-    const eth = (window as any).ethereum
-    if (!eth) { showNotice('err', 'No wallet found. Open this page in a wallet browser (MetaMask / Rabby / Bitget).'); return '' }
     try {
-      const accounts = await eth.request({ method: 'eth_requestAccounts' })
-      try { await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_HEX }] }) }
-      catch (e: any) {
-        if (e?.code === 4902) await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN_HEX, chainName: 'GenLayer StudioNet', nativeCurrency: { name: 'GEN', symbol: 'GEN', decimals: 18 }, rpcUrls: ['https://studio.genlayer.com/api'], blockExplorerUrls: [EXPLORER] }] })
-        else throw e
+      let eth = (window as any).ethereum
+      let accounts: string[]
+      if (eth) {
+        accounts = await eth.request({ method: 'eth_requestAccounts' })
+      } else {
+        // Mobile browser (Chrome/Safari): WalletConnect QR / deep-link
+        // into the wallet app — no wallet browser needed.
+        showNotice('ok', 'Opening WalletConnect — pick your wallet app…')
+        eth = await initWalletConnect()
+        accounts = await eth.enable()
       }
+      if (!accounts?.[0]) throw new Error('No account returned by wallet')
+      providerRef.current = eth
+      await ensureChain(eth)
       setAccount(accounts[0]); showNotice('ok', `Connected ${short(accounts[0])} on StudioNet.`); return accounts[0] as string
     } catch (e: any) { showNotice('err', e?.message || 'Wallet connection failed'); return '' }
   }
 
-  const ensureChain = async (eth: any) => {
-    try { await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_HEX }] }) }
-    catch (e: any) {
-      if (e?.code === 4902) await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN_HEX, chainName: 'GenLayer StudioNet', nativeCurrency: { name: 'GEN', symbol: 'GEN', decimals: 18 }, rpcUrls: ['https://studio.genlayer.com/api'], blockExplorerUrls: [EXPLORER] }] })
-      else throw e
-    }
-  }
-
   const write = async (label: string, functionName: string, args: any[], value = 0n) => {
-    const eth = (window as any).ethereum
-    if (!eth) { showNotice('err', 'No wallet found. Open this page in a wallet browser (MetaMask / Rabby / Bitget).'); return null }
     let acct = account
-    if (!acct) { acct = await connect(); if (!acct) return null }
+    if (!acct || !providerRef.current) { acct = await connect(); if (!acct) return null }
+    const eth = providerRef.current
+    if (!eth) { showNotice('err', 'Wallet not connected — tap Connect wallet first.'); return null }
     setBusy(`${label}…`)
     try {
       showNotice('ok', `${label}: switching wallet to StudioNet (61999)…`)
