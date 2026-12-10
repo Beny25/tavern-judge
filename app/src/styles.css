@@ -81,3 +81,6 @@ footer a{font-weight:700;text-decoration:none}
 .tourModes{margin:10px 0}
 .tourBtns{justify-content:flex-end}
 @media(max-width:759px){.hero{padding:14px 4px 4px;gap:12px}.heroImg{width:88px;height:88px;border-radius:18px}h1{font-size:32px}}
+.tourCheck{display:flex;gap:8px;align-items:flex-start;font-weight:600;margin:12px 0 2px;cursor:pointer}
+.tourCheck input{width:auto;margin-top:3px;accent-color:#E8B84B}
+.tourCheck span{color:#9A8B68;font-size:12px;font-weight:500}

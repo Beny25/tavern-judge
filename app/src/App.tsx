@@ -59,7 +59,7 @@ export default function App() {
   const [filter, setFilter] = useState<'all' | 'mine' | 'open' | 'ready' | 'settled'>('all')
   const [openMode, setOpenMode] = useState<'casual' | 'public' | 'named'>('casual')
   const [musicOn, setMusicOn] = useState(false)
-  const [tourOpen, setTourOpen] = useState(() => { try { return !localStorage.getItem('tavern-judge:tour-seen') } catch { return false } })
+  const [tourOpen, setTourOpen] = useState(() => { try { return !localStorage.getItem('tavern-judge:tour-hide') } catch { return false } })
   const contentRef = useRef<HTMLDivElement>(null)
   // Bottom nav / tabs must also bring the section into view — the tab
   // content sits below the hero, so a bare setTab looked like a dead
@@ -68,7 +68,13 @@ export default function App() {
     setTab(k); setSelected(null)
     requestAnimationFrame(() => contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
-  const closeTour = () => { setTourOpen(false); try { localStorage.setItem('tavern-judge:tour-seen', '1') } catch {} }
+  // Beny 10 Dec: checkbox "Don't show again" — checked = hidden on
+  // future opens; unchecked = tour shows every open. Always reopenable
+  // via the tour bar and the How section (bottom nav 🍻 How).
+  const closeTour = (dontShowAgain = false) => {
+    setTourOpen(false)
+    try { dontShowAgain ? localStorage.setItem('tavern-judge:tour-hide', '1') : localStorage.removeItem('tavern-judge:tour-hide') } catch {}
+  }
   const musicRef = useRef<{ ctx: AudioContext; timer: number; gain: GainNode } | null>(null)
   const providerRef = useRef<any>(null) // injected (desktop) or WalletConnect (mobile browser)
   const wcRef = useRef<any>(null)
@@ -363,7 +369,7 @@ export default function App() {
       )}
 
       {tab === 'open' && <OpenCase key={openMode} initialMode={openMode} account={account} connect={connect} busy={busy} write={write} done={() => goTab('cases')} />}
-      {tab === 'how' && <How />}
+      {tab === 'how' && <How replayTour={() => setTourOpen(true)} />}
 
       {sel && <CaseDetail showNotice={showNotice} c={sel} account={account} busy={busy} write={write} close={() => { setSelected(null); try { const url = new URL(window.location.href); url.searchParams.delete('case'); window.history.replaceState(null, '', url) } catch {} }} connect={connect} />}
 
@@ -374,7 +380,7 @@ export default function App() {
         <a href="https://x.com/Alidepok1" target="_blank" rel="noreferrer">X (Twitter)</a>
         <a href={`${EXPLORER}/address/${CONTRACT}`} target="_blank" rel="noreferrer">Contract ↗</a>
       </footer>
-      {tourOpen && <Tour onClose={closeTour} start={(m: any) => { closeTour(); setOpenMode(m); goTab('open') }} />}
+      {tourOpen && <Tour onClose={closeTour} start={(m: any, hide: boolean) => { closeTour(hide); setOpenMode(m); goTab('open') }} />}
       <nav className="bottomNav">
         <button className={tab === 'cases' ? 'active' : ''} onClick={() => goTab('cases')}>⚖️<span>Cases</span></button>
         <button className={tab === 'open' ? 'active' : ''} onClick={() => goTab('open')}>＋<span>Open</span></button>
@@ -397,25 +403,27 @@ const TOUR_STEPS = [
 ]
 function Tour({ onClose, start }: any) {
   const [step, setStep] = useState(0)
+  const [dontShow, setDontShow] = useState(false)
   const last = step === TOUR_STEPS.length - 1
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" onClick={() => onClose(dontShow)}>
       <div className="sheet tourSheet" role="dialog" aria-label="Tavern Judge tour" onClick={e => e.stopPropagation()}>
-        <button className="closeX" aria-label="Close tour" onClick={onClose}>×</button>
+        <button className="closeX" aria-label="Close tour" onClick={() => onClose(dontShow)}>×</button>
         <p className="caseNo">Step {step + 1} of {TOUR_STEPS.length}</p>
         <h2>{TOUR_STEPS[step].title}</h2>
         <p className="tourBody">{TOUR_STEPS[step].body}</p>
         <div className="tourDots">{TOUR_STEPS.map((_, i) => <span key={i} className={i === step ? 'on' : ''} />)}</div>
         {last && <div className="modeChips tourModes">
-          <button onClick={() => start('casual')}>🍻 Casual · free</button>
-          <button onClick={() => start('public')}>🌐 Public</button>
-          <button onClick={() => start('named')}>🎯 Direct</button>
+          <button onClick={() => start('casual', dontShow)}>🍻 Casual · free</button>
+          <button onClick={() => start('public', dontShow)}>🌐 Public</button>
+          <button onClick={() => start('named', dontShow)}>🎯 Direct</button>
         </div>}
+        <label className="tourCheck"><input type="checkbox" checked={dontShow} onChange={e => setDontShow(e.target.checked)} /> Don’t show again <span>(unchecked = tour shows every open; reopen anytime via 🍻 How)</span></label>
         <div className="heroBtns tourBtns">
-          <button className="ghost" onClick={onClose}>Skip</button>
+          <button className="ghost" onClick={() => onClose(dontShow)}>Skip</button>
           {step > 0 && <button className="ghost" onClick={() => setStep(step - 1)}>Back</button>}
           {last
-            ? <button className="primary" onClick={onClose}>⚖️ Enter the tavern</button>
+            ? <button className="primary" onClick={() => onClose(dontShow)}>⚖️ Enter the tavern</button>
             : <button className="primary" onClick={() => setStep(step + 1)}>Next ›</button>}
         </div>
       </div>
@@ -551,10 +559,11 @@ function CaseDetail({ c, account, busy, write, close, connect, showNotice }: any
   )
 }
 
-function How() {
+function How({ replayTour }: any) {
   return (
     <main className="panel how">
       <h2>🍻 How Tavern Judge works</h2>
+      <button className="primary" onClick={replayTour}>🍻 Replay the 30-second tour</button>
       <ol>
         <li><b>Pick a mode</b> — 🍻 <b>Casual</b> (free practice, no stake, no payout), 🌐 <b>Public challenge</b> (open table, first to match the stake is Party B), or 🎯 <b>Direct challenge</b> (one named wallet).</li>
         <li><b>Open</b> — Party A writes a claim + evidence in <b>any language</b> 🌍 and stakes GEN (except casual, which stakes nothing).</li>
