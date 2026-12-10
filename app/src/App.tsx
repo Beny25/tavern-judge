@@ -5,6 +5,8 @@ import { studionet } from 'genlayer-js/chains'
 const CONTRACT = '0xC8eFc9b29438CE4574136447d5366CFd109435a2' as const
 const EXPLORER = 'https://explorer-studio.genlayer.com'
 const CHAIN_HEX = '0xf23f' // 61999
+const STUDIO_FAUCET = 'https://studio.genlayer.com' // StudioNet faucet is built-in: 💧 button in the Studio account selector (docs.genlayer.com/developers/networks)
+const RPC = 'https://studio.genlayer.com/api'
 
 type CaseT = {
   case_id: number; party_a: string; party_b: string; title: string
@@ -41,6 +43,8 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null)
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string; hash?: string } | null>(null)
+  const [balance, setBalance] = useState<bigint | null>(null)
+  const [claiming, setClaiming] = useState(false)
   const [filter, setFilter] = useState<'all' | 'mine' | 'open' | 'ready' | 'settled'>('all')
   const noticeTimer = useRef<number | undefined>(undefined)
 
@@ -71,9 +75,33 @@ export default function App() {
     eth?.on?.('accountsChanged', onAcc); return () => eth?.removeListener?.('accountsChanged', onAcc)
   }, [])
 
-  const connect = async () => {
+  const refreshBalance = useCallback(async (addr = account) => {
+    if (!addr) { setBalance(null); return }
+    try {
+      const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: [addr, 'latest'] }) })
+      const j = await r.json(); if (j.result) setBalance(BigInt(j.result))
+    } catch {}
+  }, [account])
+  useEffect(() => { refreshBalance(); const t = setInterval(() => refreshBalance(), 30000); return () => clearInterval(t) }, [refreshBalance])
+
+  const claimFaucet = async () => {
+    let addr = account
+    if (!addr) { addr = await connect() || ''; if (!addr) return }
+    setClaiming(true)
+    try {
+      // Same sim_fundAccount RPC the Studio 💧 faucet button calls (docs: dapp-development-workflow).
+      const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'sim_fundAccount', params: [addr, 10000000000000000000] }) })
+      const j = await r.json()
+      if (j.error) throw new Error(j.error.message || 'Faucet claim failed')
+      showNotice('ok', '💧 10 test GEN claimed to your wallet. Testnet GEN only — no real monetary value.')
+      setTimeout(() => refreshBalance(addr), 2500); setTimeout(() => refreshBalance(addr), 6000)
+    } catch (e: any) { showNotice('err', e?.message || 'Faucet claim failed — try the Studio faucet instead.') }
+    finally { setClaiming(false) }
+  }
+
+  const connect = async (): Promise<string> => {
     const eth = (window as any).ethereum
-    if (!eth) { showNotice('err', 'No wallet found. Open this page in a wallet browser (MetaMask / Rabby / Bitget).'); return }
+    if (!eth) { showNotice('err', 'No wallet found. Open this page in a wallet browser (MetaMask / Rabby / Bitget).'); return '' }
     try {
       const accounts = await eth.request({ method: 'eth_requestAccounts' })
       try { await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_HEX }] }) }
@@ -81,8 +109,8 @@ export default function App() {
         if (e?.code === 4902) await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN_HEX, chainName: 'GenLayer StudioNet', nativeCurrency: { name: 'GEN', symbol: 'GEN', decimals: 18 }, rpcUrls: ['https://studio.genlayer.com/api'], blockExplorerUrls: [EXPLORER] }] })
         else throw e
       }
-      setAccount(accounts[0]); showNotice('ok', `Connected ${short(accounts[0])} on StudioNet. Need test GEN? Use the Studio faucet — it has no real value.`)
-    } catch (e: any) { showNotice('err', e?.message || 'Wallet connection failed') }
+      setAccount(accounts[0]); showNotice('ok', `Connected ${short(accounts[0])} on StudioNet.`); return accounts[0] as string
+    } catch (e: any) { showNotice('err', e?.message || 'Wallet connection failed'); return '' }
   }
 
   const write = async (label: string, functionName: string, args: any[], value = 0n) => {
@@ -118,6 +146,16 @@ export default function App() {
         <div className="brand"><img src="/mascot.webp" alt="Masked bandit tavern keeper" /><div><strong>Tavern Judge</strong><span>GenLayer StudioNet · testnet</span></div></div>
         <button className="walletBtn" onClick={connect}>{account ? short(account) : 'Connect wallet'}</button>
       </header>
+      <section className="faucetBar" aria-label="Test GEN faucet">
+        <div className="faucetInfo">
+          <strong>{account ? `🪙 ${balance === null ? '…' : fmtGen(balance)} GEN` : '🪙 Need test GEN to stake?'}</strong>
+          <span>Testnet GEN only — no real monetary value.{account && balance !== null && balance < 10n ** 18n ? ' Balance is low — claim free test GEN 👉' : ''}</span>
+        </div>
+        <div className="faucetBtns">
+          <button className="primary" disabled={claiming} onClick={claimFaucet}>{claiming ? 'Claiming…' : '💧 Get 10 test GEN'}</button>
+          <a className="faucetLink" href={STUDIO_FAUCET} target="_blank" rel="noreferrer">Studio faucet ↗</a>
+        </div>
+      </section>
 
       <section className="hero">
         <img className="heroImg" src="/mascot.webp" alt="" />
@@ -287,7 +325,7 @@ function How() {
         <li>StudioNet testnet: GEN has no real value. This is not a court or legal arbitration.</li>
         <li>Evidence is public on-chain text. The judge treats it as untrusted data (prompt-injection resistant, never proven impossible).</li>
         <li>“Payout dispatched” means the transfer was emitted; it lands after finalization.</li>
-        <li>Need test GEN? Connect your wallet, then use the GenLayer Studio faucet for your address.</li>
+        <li>Need test GEN? Tap “💧 Get 10 test GEN” at the top — it calls the same StudioNet faucet RPC as the Studio 💧 button. Testnet GEN only, no real monetary value.</li>
       </ul>
     </main>
   )

@@ -3,6 +3,7 @@
 **Settle it at the tavern.** A symmetric two-sided dispute escrow settled by a
 GenLayer AI judge — built for the GenLayer Portal Builder track.
 
+- **Live demo:** https://tavern-judge.vercel.app
 - **Contract (StudioNet, chain 61999):** `0xC8eFc9b29438CE4574136447d5366CFd109435a2`
   ([explorer](https://explorer-studio.genlayer.com/address/0xC8eFc9b29438CE4574136447d5366CFd109435a2))
 - **Frontend:** `app/` — Vite + React + TypeScript + `genlayer-js`, mobile-first

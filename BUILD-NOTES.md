@@ -49,3 +49,16 @@ footer GitHub + X. Then repo public + demo video + Portal Projects pack.
 - Repo public: https://github.com/Beny25/tavern-judge (commit 6434bee).
   Vercel: Beny imports repo, root directory `app/`, Vite preset, no env vars.
 - Next: Beny Vercel deploy + device wallet test, demo video, Portal pack.
+
+## Stage 4 (10 Dec 2026) — live + faucet ✅
+- Live: https://tavern-judge.vercel.app (Beny deployed, root `app/`).
+- Demo video + SUBMISSION-PACKS.md (Projects + Intelligent Contracts
+  primitive framing) prepared; Portal submission is Beny's step.
+- GEN faucet bar under header (Beny request): balance display, low-balance
+  prompt (<1 GEN), "💧 Get 10 test GEN" in-app claim via sim_fundAccount
+  (same RPC the Studio 💧 button calls; verified live +10 GEN, CORS *),
+  "Studio faucet ↗" link to https://studio.genlayer.com new tab, caption
+  "Testnet GEN only — no real monetary value". NOTE: testnet-faucet.
+  genlayer.foundation is Bradbury/Clarke (chain 4221), NOT StudioNet —
+  StudioNet faucet is built-in Studio 💧 (docs.genlayer.com/developers/
+  networks). Build clean; screenshot screenshots/tavern-judge-faucet-mobile.png.

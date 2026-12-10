@@ -50,3 +50,6 @@ footer a{font-weight:700;text-decoration:none}
 .bottomNav button{border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:18px}.bottomNav span{font-size:12px}
 .bottomNav button.active{background:rgba(232,184,75,.16);color:#E8B84B}
 @media(min-width:760px){.bottomNav{display:none}.app{padding-bottom:40px}}
+.faucetBar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#141A24;border:1px solid rgba(232,184,75,.3);border-radius:16px;padding:12px 14px;margin-top:6px}
+.faucetInfo{display:flex;flex-direction:column;gap:2px;min-width:0}.faucetInfo strong{color:#E8B84B}.faucetInfo span{font-size:12px;color:#9A8B68}
+.faucetBtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.faucetLink{font-weight:700;text-decoration:none;white-space:nowrap}
