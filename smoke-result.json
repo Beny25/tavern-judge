@@ -1,0 +1,27 @@
+{
+  "contract": "0xC8eFc9b29438CE4574136447d5366CFd109435a2",
+  "deployHash": "0x25d3a4be99ae4f85977137d96c1c4fdd0e9ddd041c806119af27e04b34479d9c",
+  "openTx": "0xad27e1028174614bc7ec52be64ffdc6fcfbf482246b1248f57fb8b10aac54968",
+  "acceptTx": "0x7707261ca40c5696b1ff7858d7555cb710bfe0c4b8b30222ffc7650df26edf36",
+  "settleTx": "0x66289ee05a6927da6d721025683f1677cc92fb4d288169e8a382b5c4915367d6",
+  "partyA": "0x9C65369Ad7B74734511B5Ec8474E35a03C7e1c3D",
+  "partyB": "0x59A04ce0B169A8fAF773E304cD95fAd742790E0f",
+  "finalCase": {
+    "case_id": 0,
+    "claim_a": "I paid 1 GEN for both drinks and B promised to repay half.",
+    "claim_b": "I already repaid in cash at the table.",
+    "confidence": 75,
+    "created_at": 1796879764,
+    "deadline": 1796883364,
+    "evidence_a": "Bar tab receipt #42 shows my wallet paid the full round at 21:03.",
+    "evidence_b": "No receipt, but the bartender saw me hand over coins.",
+    "party_a": "0x9C65369Ad7B74734511B5Ec8474E35a03C7e1c3D",
+    "party_b": "0x59A04ce0B169A8fAF773E304cD95fAd742790E0f",
+    "payout_status": "PAYOUT_DISPATCHED",
+    "reasoning": "A provides a concrete receipt confirming they paid the full round, while B only offers an unverified anecdote without documentation. The bartender’s observation is weaker than a written receipt, so A's claim is better supported.",
+    "stake": "1000000000000000000",
+    "status": "SETTLED",
+    "title": "Demo dispute: who paid for the tavern round?",
+    "verdict": "A"
+  }
+}
