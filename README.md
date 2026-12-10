@@ -16,7 +16,7 @@ verdict: A, B, or SPLIT.
 
 No platform fees. No admin withdrawal. Just a tavern where both sides get heard.
 
-Try it: https://tavern-judge.vercel.app
+Try it: https://tavern-judge.vercel.app · Demo video: https://youtu.be/ch_cfqSjLg0
 
 StudioNet testnet only. Test GEN has no real monetary value.
 

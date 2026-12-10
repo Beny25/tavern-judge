@@ -21,8 +21,8 @@ Common facts (verified):
   - open: `0xb2537b82af01ee9d9f047a6dd65905dc62f1eed0efaf81536a4ebcfd10768e08`
   - accept: `0x7e53b77b17636737223dd3ad5555c4f74c6ca4d3eb1d4448a53184dbebfe8dfc`
   - settle: `0x0c23a76b0f414e5108320c0862423bee870b37cd255b5a8470be3698c2955899`
-- Demo video: `demo-16x9.mp4` / `demo-9x16.mp4` (~58s, EN narration +
-  Indonesian subtitles) — upload link to fill in before submitting.
+- Demo video: https://youtu.be/ch_cfqSjLg0 (~58s, EN narration +
+  Indonesian subtitles; source files `demo-16x9.mp4` / `demo-9x16.mp4`).
 
 ---
 
@@ -97,7 +97,7 @@ court or legal arbitration. Claims and evidence are public on-chain.
 - Live demo: https://tavern-judge.vercel.app
 - GitHub: https://github.com/Beny25/tavern-judge
 - Contract: https://explorer-studio.genlayer.com/address/0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9
-- Demo video: [fill YouTube/X link after upload]
+- Demo video: https://youtu.be/ch_cfqSjLg0
 
 **Tech stack line:** GenLayer Intelligent Contract (Python), genlayer-js,
 Vite, React, TypeScript, Vercel. StudioNet chain 61999.
@@ -231,7 +231,7 @@ open_casual_case(opponent="0x0000...0000", title="Latihan: siapa benar?",
 ---
 
 ## Submission checklist (Beny)
-1. Upload demo video (YouTube/X), paste link into both packs.
+1. ~~Upload demo video~~ Done: https://youtu.be/ch_cfqSjLg0 (link in both packs).
 2. Submit Projects pack (max 2/week) — Beny submits or explicit OK.
 3. Submit Intelligent Contracts pack separately.
 4. GLP = community points, no guaranteed monetary value.
