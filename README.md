@@ -23,7 +23,6 @@ StudioNet testnet only. Test GEN has no real monetary value.
 Built for the GenLayer Portal Builder track. Masked-bandit Robin Hood
 rules: fair for ordinary people, and the tavern takes nothing.
 
-- **Live demo:** https://tavern-judge.vercel.app
 - **Main contract (v3, StudioNet, chain 61999):**
   [`0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9`](https://explorer-studio.genlayer.com/address/0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9)
   — this is the current contract the app uses; v1/v2 below are historical
