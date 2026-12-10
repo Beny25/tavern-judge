@@ -59,6 +59,16 @@ export default function App() {
   const [filter, setFilter] = useState<'all' | 'mine' | 'open' | 'ready' | 'settled'>('all')
   const [openMode, setOpenMode] = useState<'casual' | 'public' | 'named'>('casual')
   const [musicOn, setMusicOn] = useState(false)
+  const [tourOpen, setTourOpen] = useState(() => { try { return !localStorage.getItem('tavern-judge:tour-seen') } catch { return false } })
+  const contentRef = useRef<HTMLDivElement>(null)
+  // Bottom nav / tabs must also bring the section into view — the tab
+  // content sits below the hero, so a bare setTab looked like a dead
+  // button on mobile (Beny report 10 Dec).
+  const goTab = (k: 'cases' | 'open' | 'how') => {
+    setTab(k); setSelected(null)
+    requestAnimationFrame(() => contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+  const closeTour = () => { setTourOpen(false); try { localStorage.setItem('tavern-judge:tour-seen', '1') } catch {} }
   const musicRef = useRef<{ ctx: AudioContext; timer: number; gain: GainNode } | null>(null)
   const providerRef = useRef<any>(null) // injected (desktop) or WalletConnect (mobile browser)
   const wcRef = useRef<any>(null)
@@ -310,34 +320,29 @@ export default function App() {
           <h1>Settle it at the tavern.</h1>
           <p>Both sides stake exactly the same GEN and tell their story. GenLayer validators run the AI judge independently and agree on the verdict: <b>A</b>, <b>B</b>, or <b>SPLIT</b>.</p>
           <div className="heroBtns">
-            <button className="primary" onClick={() => setTab('open')}>⚖️ Open a case</button>
-            <button className="ghost" onClick={() => setTab('how')}>How it works</button>
+            <button className="primary" onClick={() => goTab('open')}>⚖️ Open a case</button>
+            <button className="ghost" onClick={() => setTourOpen(true)}>🍻 30-second tour</button>
           </div>
           <div className="stats"><span>{stats.total} cases</span><span>{stats.open} awaiting</span><span>{stats.ready} ready</span><span>{stats.settled} settled</span></div>
         </div>
       </section>
 
-      <section className="tutorial" aria-label="Tutorial">
-        <h2>🍻 New at the tavern? Start here</h2>
-        <ol className="steps">
-          <li><b>1 · Connect + faucet</b><span>Connect your wallet, tap 💧 Get 10 test GEN. Testnet only, no real money.</span></li>
-          <li><b>2 · Pick a mode</b><span>🍻 Casual to practice free, 🌐 Public to challenge anyone, 🎯 Direct to challenge one wallet.</span></li>
-          <li><b>3 · Tell your story</b><span>Claim + evidence in <b>any language</b> 🌍 — the AI judge reads it and reasons back in your language.</span></li>
-          <li><b>4 · Judge decides</b><span>Opponent answers, anyone calls settle, validators agree: A, B, or SPLIT.</span></li>
-        </ol>
-        <div className="modeCards">
-          <button onClick={() => { setOpenMode('casual'); setTab('open') }}><b>🍻 Casual dispute</b><span>Learn free — no stake, no payout, practice verdict.</span></button>
-          <button onClick={() => { setOpenMode('public'); setTab('open') }}><b>🌐 Public challenge</b><span>Open table — first wallet to match your stake is Party B.</span></button>
-          <button onClick={() => { setOpenMode('named'); setTab('open') }}><b>🎯 Direct challenge</b><span>Challenge one specific wallet by address.</span></button>
+      <section className="tourBar" aria-label="Tutorial and modes">
+        <button className="tourBtn" onClick={() => setTourOpen(true)}>🍻 New at the tavern? <b>30-second tour ›</b></button>
+        <div className="modeChips">
+          <button onClick={() => { setOpenMode('casual'); goTab('open') }}>🍻 Casual · free</button>
+          <button onClick={() => { setOpenMode('public'); goTab('open') }}>🌐 Public</button>
+          <button onClick={() => { setOpenMode('named'); goTab('open') }}>🎯 Direct</button>
         </div>
       </section>
 
       {notice && <div className={`notice ${notice.kind}`} role="status"><span>{notice.text}</span>{notice.hash && <a href={`${EXPLORER}/tx/${notice.hash}`} target="_blank" rel="noreferrer">View transaction ↗</a>}<button aria-label="Close" onClick={() => setNotice(null)}>×</button></div>}
       {loadError && <div className="notice err"><span>{loadError}</span><button onClick={load}>Refresh</button></div>}
 
+      <div ref={contentRef} className="contentAnchor" />
       <nav className="tabs" aria-label="Main">
         {([['cases', '⚖️ Cases'], ['open', '＋ Open case'], ['how', '🍻 How it works']] as const).map(([k, label]) => (
-          <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>
+          <button key={k} className={tab === k ? 'active' : ''} onClick={() => goTab(k)}>{label}</button>
         ))}
       </nav>
 
@@ -357,7 +362,7 @@ export default function App() {
         </main>
       )}
 
-      {tab === 'open' && <OpenCase key={openMode} initialMode={openMode} account={account} connect={connect} busy={busy} write={write} done={() => setTab('cases')} />}
+      {tab === 'open' && <OpenCase key={openMode} initialMode={openMode} account={account} connect={connect} busy={busy} write={write} done={() => goTab('cases')} />}
       {tab === 'how' && <How />}
 
       {sel && <CaseDetail showNotice={showNotice} c={sel} account={account} busy={busy} write={write} close={() => { setSelected(null); try { const url = new URL(window.location.href); url.searchParams.delete('case'); window.history.replaceState(null, '', url) } catch {} }} connect={connect} />}
@@ -369,11 +374,51 @@ export default function App() {
         <a href="https://x.com/Alidepok1" target="_blank" rel="noreferrer">X (Twitter)</a>
         <a href={`${EXPLORER}/address/${CONTRACT}`} target="_blank" rel="noreferrer">Contract ↗</a>
       </footer>
+      {tourOpen && <Tour onClose={closeTour} start={(m: any) => { closeTour(); setOpenMode(m); goTab('open') }} />}
       <nav className="bottomNav">
-        <button className={tab === 'cases' ? 'active' : ''} onClick={() => setTab('cases')}>⚖️<span>Cases</span></button>
-        <button className={tab === 'open' ? 'active' : ''} onClick={() => setTab('open')}>＋<span>Open</span></button>
-        <button className={tab === 'how' ? 'active' : ''} onClick={() => setTab('how')}>🍻<span>How</span></button>
+        <button className={tab === 'cases' ? 'active' : ''} onClick={() => goTab('cases')}>⚖️<span>Cases</span></button>
+        <button className={tab === 'open' ? 'active' : ''} onClick={() => goTab('open')}>＋<span>Open</span></button>
+        <button className={tab === 'how' ? 'active' : ''} onClick={() => goTab('how')}>🍻<span>How</span></button>
       </nav>
+    </div>
+  )
+}
+
+
+// Compact intro carousel like Tavern Dice Duel: shown once (localStorage),
+// skippable, reopenable from the tour bar — saves the page space the old
+// always-open tutorial block took.
+const TOUR_STEPS = [
+  { title: '🍻 Welcome to the tavern', body: 'Two people, one dispute, equal stakes. A GenLayer AI judge hears both sides and decides A, B, or SPLIT. No fee, no admin — the tavern takes nothing.' },
+  { title: '1 · Connect + faucet', body: 'Connect your wallet (mobile browser works via WalletConnect), then tap 💧 Get 10 test GEN. StudioNet testnet only — GEN here has no real monetary value.' },
+  { title: '2 · Pick a mode', body: '🍻 Casual: practice free, no stake. 🌐 Public challenge: open table, first wallet to match your stake is Party B. 🎯 Direct: challenge one specific wallet.' },
+  { title: '3 · Tell your story, any language 🌍', body: 'Claim + evidence in English, Bahasa Indonesia, anything — the judge reads it and reasons back in your language. Everything is public on-chain, so no private data.' },
+  { title: '4 · Judge decides ⚖️', body: 'Opponent answers with the exact same stake, anyone calls settle, and GenLayer validators independently agree on the verdict. Winner takes both stakes, SPLIT refunds each side.' },
+]
+function Tour({ onClose, start }: any) {
+  const [step, setStep] = useState(0)
+  const last = step === TOUR_STEPS.length - 1
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet tourSheet" role="dialog" aria-label="Tavern Judge tour" onClick={e => e.stopPropagation()}>
+        <button className="closeX" aria-label="Close tour" onClick={onClose}>×</button>
+        <p className="caseNo">Step {step + 1} of {TOUR_STEPS.length}</p>
+        <h2>{TOUR_STEPS[step].title}</h2>
+        <p className="tourBody">{TOUR_STEPS[step].body}</p>
+        <div className="tourDots">{TOUR_STEPS.map((_, i) => <span key={i} className={i === step ? 'on' : ''} />)}</div>
+        {last && <div className="modeChips tourModes">
+          <button onClick={() => start('casual')}>🍻 Casual · free</button>
+          <button onClick={() => start('public')}>🌐 Public</button>
+          <button onClick={() => start('named')}>🎯 Direct</button>
+        </div>}
+        <div className="heroBtns tourBtns">
+          <button className="ghost" onClick={onClose}>Skip</button>
+          {step > 0 && <button className="ghost" onClick={() => setStep(step - 1)}>Back</button>}
+          {last
+            ? <button className="primary" onClick={onClose}>⚖️ Enter the tavern</button>
+            : <button className="primary" onClick={() => setStep(step + 1)}>Next ›</button>}
+        </div>
+      </div>
     </div>
   )
 }
