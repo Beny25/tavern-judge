@@ -1,10 +1,18 @@
 # Tavern Judge ⚖️🍻
 
-**Two sides. Equal stakes. One AI judge.**
+**Two sides. One AI judge. Fair rules for everyone.**
 
 Settle your dispute at the tavern.
 
-Tavern Judge is a decentralized dispute game built on GenLayer. Both sides tell their story, stake the same amount of GEN, and let GenLayer validators independently evaluate the evidence and reach a verdict: A, B, or SPLIT.
+![Tavern Judge — Casual, Public and Direct modes at the tavern](docs/screenshot.png)
+
+## Overview
+
+Tavern Judge is a decentralized dispute game built on GenLayer. In staked
+modes, both sides tell their story and stake exactly the same amount of
+GEN. Casual mode lets anyone practice without locking funds. Either way,
+GenLayer validators independently evaluate the evidence and reach a
+verdict: A, B, or SPLIT.
 
 No platform fees. No admin withdrawal. Just a tavern where both sides get heard.
 
@@ -16,9 +24,10 @@ Built for the GenLayer Portal Builder track. Masked-bandit Robin Hood
 rules: fair for ordinary people, and the tavern takes nothing.
 
 - **Live demo:** https://tavern-judge.vercel.app
-- **Contract v3 (StudioNet, chain 61999):**
-  `0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9`
-  ([explorer](https://explorer-studio.genlayer.com/address/0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9))
+- **Main contract (v3, StudioNet, chain 61999):**
+  [`0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9`](https://explorer-studio.genlayer.com/address/0xC36C71F726D45a9edd08B45aE1174f2b7D07c8a9)
+  — this is the current contract the app uses; v1/v2 below are historical
+  proof archives only.
 - **Frontend:** `app/` — Vite + React + TypeScript + `genlayer-js`,
   mobile-first Midnight Tavern charcoal/gold.
 
@@ -110,10 +119,12 @@ StudioNet.)
   verdict **A, 70%**, Indonesian reasoning, contract balance stayed 0.
 - **v3 staked case #1** — public challenge, 1 GEN each side, verdict
   **SPLIT, 86%**, both stakes refunded after finalization.
-- **v2** `0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486` — public challenge
-  case #0, verdict A at 82%; late accept reverted with zero GEN escrowed.
-- **v1** `0xC8eFc9b29438CE4574136447d5366CFd109435a2` — 2 settled cases,
-  archive/proof. See `BUILD-NOTES.md` for tx hashes.
+- **v2 (archive)** `0xF19aCfB5B11E4f8d370d0aff58C42a45743F2486` — public
+  challenge case #0, verdict A at 82%; late accept reverted with zero GEN
+  escrowed. Historical proof only; superseded by v3 above.
+- **v1 (archive)** `0xC8eFc9b29438CE4574136447d5366CFd109435a2` — 2 settled
+  cases. Historical proof only; superseded by v3 above.
+  See `BUILD-NOTES.md` for tx hashes.
 
 ## Run locally
 
