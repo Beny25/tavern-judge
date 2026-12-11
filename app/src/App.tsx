@@ -59,6 +59,8 @@ export default function App() {
   const [filter, setFilter] = useState<'all' | 'mine' | 'open' | 'ready' | 'settled'>('all')
   const [openMode, setOpenMode] = useState<'casual' | 'public' | 'named'>('casual')
   const [musicOn, setMusicOn] = useState(false)
+  const [faucetOpen, setFaucetOpen] = useState(false)
+  const faucetRef = useRef<HTMLDivElement>(null)
   const [tourOpen, setTourOpen] = useState(() => { try { return !localStorage.getItem('tavern-judge:tour-hide') } catch { return false } })
   const contentRef = useRef<HTMLDivElement>(null)
   // Bottom nav / tabs must also bring the section into view — the tab
@@ -79,6 +81,16 @@ export default function App() {
   const providerRef = useRef<any>(null) // injected (desktop) or WalletConnect (mobile browser)
   const wcRef = useRef<any>(null)
   const noticeTimer = useRef<number | undefined>(undefined)
+
+  // Faucet dropdown (top-bar 💧): close on outside tap/click or Escape.
+  useEffect(() => {
+    if (!faucetOpen) return
+    const onPointerDown = (e: PointerEvent) => { if (!faucetRef.current?.contains(e.target as Node)) setFaucetOpen(false) }
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') setFaucetOpen(false) }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown) }
+  }, [faucetOpen])
 
   const showNotice = (kind: 'ok' | 'err', text: string, hash?: string) => {
     setNotice({ kind, text, hash }); window.clearTimeout(noticeTimer.current)
@@ -305,19 +317,24 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand"><img src="/mascot.webp" alt="Masked bandit tavern keeper" /><div><strong>Tavern Judge</strong><span>GenLayer StudioNet · testnet</span></div></div>
-        <button className="walletBtn" title={account ? 'Copy your address' : undefined} onClick={async () => { if (account) { const ok = await copyText(account); showNotice(ok ? 'ok' : 'err', ok ? `Address copied: ${short(account)}` : 'Copy failed — long-press to copy manually.') } else connect() }}>{account ? `📋 ${short(account)}` : 'Connect wallet'}</button>
+        <div className="topActions">
+          <div className="faucetMenu" ref={faucetRef}>
+            <button className="iconBtn" aria-haspopup="menu" aria-expanded={faucetOpen} aria-label="Test GEN faucet" title={account && balance !== null && balance < 10n ** 18n ? 'Balance is low — get free test GEN' : 'Get test GEN'} onClick={() => setFaucetOpen((o) => !o)}>💧{account && balance !== null && balance < 10n ** 18n && <span className="faucetDot" aria-hidden="true" />}</button>
+            {faucetOpen && (
+              <div className="faucetDropdown" role="menu" aria-label="Test GEN faucet">
+                <div className="faucetInfo">
+                  <strong>{account ? `🪙 ${balance === null ? '…' : fmtGen(balance)} GEN` : '🪙 Need test GEN to stake?'}</strong>
+                  <span>Testnet GEN only — no real monetary value.{account && balance !== null && balance < 10n ** 18n ? ' Balance is low — claim free test GEN 👇' : ''}</span>
+                </div>
+                <button className="primary faucetItem" role="menuitem" disabled={claiming} onClick={() => { setFaucetOpen(false); claimFaucet() }}>{claiming ? 'Claiming…' : '💧 Get 10 test GEN'}</button>
+                <a className="faucetItem faucetLink" role="menuitem" href={STUDIO_FAUCET} target="_blank" rel="noreferrer" onClick={() => setFaucetOpen(false)}>Studio faucet ↗</a>
+              </div>
+            )}
+          </div>
+          <button className={`iconBtn${musicOn ? ' on' : ''}`} aria-pressed={musicOn} aria-label={musicOn ? 'Turn tavern music off' : 'Play tavern music'} title="Spooky tavern background music (synthesized, low volume)" onClick={toggleMusic}>{musicOn ? '🔇' : '🎵'}</button>
+          <button className="walletBtn" title={account ? 'Copy your address' : undefined} onClick={async () => { if (account) { const ok = await copyText(account); showNotice(ok ? 'ok' : 'err', ok ? `Address copied: ${short(account)}` : 'Copy failed — long-press to copy manually.') } else connect() }}>{account ? `📋 ${short(account)}` : 'Connect wallet'}</button>
+        </div>
       </header>
-      <section className="faucetBar" aria-label="Test GEN faucet">
-        <div className="faucetInfo">
-          <strong>{account ? `🪙 ${balance === null ? '…' : fmtGen(balance)} GEN` : '🪙 Need test GEN to stake?'}</strong>
-          <span>Testnet GEN only — no real monetary value.{account && balance !== null && balance < 10n ** 18n ? ' Balance is low — claim free test GEN 👉' : ''}</span>
-        </div>
-        <div className="faucetBtns">
-          <button className="primary" disabled={claiming} onClick={claimFaucet}>{claiming ? 'Claiming…' : '💧 Get 10 test GEN'}</button>
-          <a className="faucetLink" href={STUDIO_FAUCET} target="_blank" rel="noreferrer">Studio faucet ↗</a>
-          <button aria-pressed={musicOn} title="Spooky tavern background music (synthesized, low volume)" onClick={toggleMusic}>{musicOn ? '🔇 Music off' : '🎵 Tavern music'}</button>
-        </div>
-      </section>
 
       <section className="hero">
         <img className="heroImg" src="/mascot.webp" alt="" />
@@ -396,7 +413,7 @@ export default function App() {
 // always-open tutorial block took.
 const TOUR_STEPS = [
   { title: '🍻 Welcome to the tavern', body: 'Two people, one dispute, equal stakes. A GenLayer AI judge hears both sides and decides A, B, or SPLIT. No fee, no admin — the tavern takes nothing.' },
-  { title: '1 · Connect + faucet', body: 'Connect your wallet (mobile browser works via WalletConnect), then tap 💧 Get 10 test GEN. StudioNet testnet only — GEN here has no real monetary value.' },
+  { title: '1 · Connect + faucet', body: 'Connect your wallet (mobile browser works via WalletConnect), then tap the 💧 icon at the top and choose “Get 10 test GEN”. StudioNet testnet only — GEN here has no real monetary value.' },
   { title: '2 · Pick a mode', body: '🍻 Casual: practice free, no stake. 🌐 Public challenge: open table, first wallet to match your stake is Party B. 🎯 Direct: challenge one specific wallet.' },
   { title: '3 · Tell your story, any language 🌍', body: 'Claim + evidence in English, Bahasa Indonesia, anything — the judge reads it and reasons back in your language. Everything is public on-chain, so no private data.' },
   { title: '4 · Judge decides ⚖️', body: 'Opponent answers with the exact same stake, anyone calls settle, and GenLayer validators independently agree on the verdict. Winner takes both stakes, SPLIT refunds each side.' },
@@ -578,7 +595,7 @@ function How({ replayTour }: any) {
         <li>StudioNet testnet: GEN has no real value. This is not a court or legal arbitration.</li>
         <li>Evidence is public on-chain text. The judge treats it as untrusted data (prompt-injection resistant, never proven impossible).</li>
         <li>“Payout dispatched” means the transfer was emitted; it lands after finalization.</li>
-        <li>Need test GEN? Tap “💧 Get 10 test GEN” at the top — it calls the same StudioNet faucet RPC as the Studio 💧 button. Testnet GEN only, no real monetary value.</li>
+        <li>Need test GEN? Tap the 💧 icon at the top and choose “Get 10 test GEN” (or the official Studio faucet) — it calls the same StudioNet faucet RPC as the Studio 💧 button. Testnet GEN only, no real monetary value.</li>
       </ul>
     </main>
   )

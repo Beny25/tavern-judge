@@ -77,13 +77,14 @@ settled **A at 70% confidence with Indonesian reasoning**, zero GEN moved.
 
 Optional spooky-but-cozy background music, synthesized in the browser with
 WebAudio (midi-style plucked minor melody + low drone, no audio files).
-It starts **only after you tap the toggle** (autoplay-safe), plays at low
-volume, and the same button mutes it.
+It starts **only after you tap the 🎵 icon in the top bar** (autoplay-safe),
+plays at low volume, and the same button mutes it.
 
 ## Faucet
 
-The app has a **💧 Get 10 test GEN** button calling the same StudioNet
-`sim_fundAccount` RPC as the Studio 💧 faucet, plus a Studio faucet link.
+Tap the **💧 icon in the top bar**: **Get 10 test GEN** calls the same
+StudioNet `sim_fundAccount` RPC as the Studio 💧 faucet, or open the
+official Studio faucet in a new tab.
 Testnet GEN only — no real monetary value. (The
 testnet-faucet.genlayer.foundation site is for Bradbury/Clarke, not
 StudioNet.)
